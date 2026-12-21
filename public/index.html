@@ -197,9 +197,9 @@ h1{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:0;line-height:1.1
 textarea{width:100%;border:1px solid transparent;border-radius:10px;background:var(--panel);padding:10px 12px;resize:vertical;line-height:1.55;font-size:13.5px;field-sizing:content;min-height:60px;color:var(--ink)}
 textarea:focus,.topic:focus,.info input:focus,.k input:focus,.search:focus-within{outline:0;background:var(--card);border-color:var(--line);box-shadow:0 0 0 3px var(--acct)}
 .cs{display:flex;flex-direction:column;gap:8px}
-.cs .s div{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);font-weight:600;margin-bottom:4px}
-.cs .s button,.k button{border:0;background:none;color:var(--mute);font-size:12px;padding:2px 6px;border-radius:6px}
-.cs .s button:hover,.k button:hover{background:var(--panel);color:var(--ink)}
+.cs .s>div:not(.rbox):not(.rtb){display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);font-weight:600;margin-bottom:4px}
+.cs .s>div:not(.rbox):not(.rtb) button,.k button{border:0;background:none;color:var(--mute);font-size:12px;padding:2px 6px;border-radius:6px}
+.cs .s>div:not(.rbox):not(.rtb) button:hover,.k button:hover{background:var(--panel);color:var(--ink)}
 .k{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .k input{border:1px solid transparent;background:none;border-radius:6px;padding:3px 5px;font-size:12px;font-weight:600;color:var(--mute);flex:1}
 .cm{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
@@ -458,7 +458,7 @@ body.ro .stlink{pointer-events:none}
 .vcbox{background:light-dark(#eef5fd,rgba(66,133,244,.10));border:1px solid light-dark(#d3e3f7,rgba(66,133,244,.28));border-radius:14px;padding:8px 12px 12px;display:flex;flex-direction:column;gap:10px}
 .vcbox>.lab{color:light-dark(#2563b8,#8ab4f8)}
 .vcbox textarea{background:var(--card)}
-.vcbox .cs .s>div{color:light-dark(#2563b8,#8ab4f8)}
+.vcbox .cs .s>div:not(.rbox):not(.rtb){color:light-dark(#2563b8,#8ab4f8)}
 .srcin{width:100%;height:38px;border:1px solid transparent;border-radius:10px;background:var(--panel);padding:0 12px;font-size:13.5px;color:var(--ink)}
 .srcin:focus{outline:0;background:var(--card);border-color:var(--line);box-shadow:0 0 0 3px var(--acct)}
 .srcl{display:flex;flex-wrap:wrap;gap:6px}
@@ -517,7 +517,7 @@ body.ro .stlink{pointer-events:none}
 body.ro .fbar .fedit,body.ro .fbar .fadd{display:none}
 </style>
 <style>
-.rbox{position:relative;width:100%;min-height:60px;border:1px solid transparent;border-radius:10px;background:var(--panel);padding:10px 12px;line-height:1.55;font-size:13.5px;color:var(--ink);cursor:text;overflow-wrap:anywhere}
+.rbox{display:block;position:relative;width:100%;min-height:60px;border:1px solid transparent;border-radius:10px;background:var(--panel);padding:10px 12px;line-height:1.55;font-size:13.5px;color:var(--ink);cursor:text;overflow-wrap:anywhere}
 .rbox:hover{border-color:var(--line)}
 .rbox.on{background:var(--card);border-color:var(--line);box-shadow:0 0 0 3px var(--acct);border-top-left-radius:0;border-top-right-radius:0}
 .rbox.empty::before{content:attr(data-ph);color:var(--mute);pointer-events:none}
