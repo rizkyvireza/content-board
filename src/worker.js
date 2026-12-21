@@ -1,0 +1,307 @@
+// Content board: API, sign-in and file serving, running on Cloudflare Workers.
+// On first run it creates its own tables, the four team accounts and the December sample month.
+import SEED from './seed.json';
+const PEOPLE = ['Nabila', 'Kiki', 'Nanda', 'Rinesa'];
+const DAY = 86400000;
+const SESSION_DAYS = 30;
+const MAX_IMAGE = 1900000;
+
+const json = (d, status = 200, headers = {}) =>
+  new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
+const err = (msg, status = 400) => json({ error: msg }, status);
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const randomId = (bytes = 16) => hex(crypto.getRandomValues(new Uint8Array(bytes)));
+const now = () => Date.now();
+
+const SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, role TEXT NOT NULL DEFAULT 'member', pw_hash TEXT, pw_salt TEXT, invite_token TEXT, invite_expires INTEGER, fails INTEGER NOT NULL DEFAULT 0, lock_until INTEGER NOT NULL DEFAULT 0, last_seen INTEGER NOT NULL DEFAULT 0)",
+  'CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, name TEXT NOT NULL, expires INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)',
+  'CREATE INDEX IF NOT EXISTS posts_upd ON posts(updated_at)',
+  'CREATE TABLE IF NOT EXISTS comments (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS comments_upd ON comments(updated_at)',
+  'CREATE TABLE IF NOT EXISTS activity (id TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS activity_at ON activity(at)',
+  'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)',
+];
+let ready = false;
+async function ensureSetup(env) {
+  if (ready) return;
+  await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
+  await env.IMG.prepare('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL, created_at INTEGER NOT NULL)').run();
+  const seeded = await env.DB.prepare("SELECT v FROM meta WHERE k = 'seeded'").first();
+  if (!seeded) {
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO users (name, role) VALUES ('Kiki', 'admin'), ('Nabila', 'member'), ('Nanda', 'member'), ('Rinesa', 'member')"),
+      env.DB.prepare("INSERT OR IGNORE INTO posts (id, data, created_at, updated_at) SELECT json_extract(value, '$.id'), json_extract(value, '$.data'), json_extract(value, '$.createdAt'), json_extract(value, '$.createdAt') FROM json_each(?)").bind(JSON.stringify(SEED)),
+      env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('seeded', ?)").bind(String(now())),
+    ]);
+  }
+  ready = true;
+}
+
+async function hashPassword(password, saltHex) {
+  const salt = saltHex ? Uint8Array.from(saltHex.match(/../g).map(h => parseInt(h, 16))) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, key, 256);
+  return { hash: hex(bits), salt: hex(salt) };
+}
+function sameText(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+function cookieOf(req, name) {
+  const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|; )' + name + '=([^;]+)'));
+  return m ? m[1] : null;
+}
+const sessionCookie = (token, maxAge) => `cb_s=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
+
+async function startSession(env, name) {
+  const token = randomId(32);
+  await env.DB.prepare('INSERT INTO sessions (token, name, expires) VALUES (?, ?, ?)').bind(token, name, now() + SESSION_DAYS * DAY).run();
+  return token;
+}
+async function currentUser(req, env) {
+  const token = cookieOf(req, 'cb_s');
+  if (!token) return null;
+  const row = await env.DB.prepare('SELECT u.name, u.role, u.last_seen FROM sessions s JOIN users u ON u.name = s.name WHERE s.token = ? AND s.expires > ?').bind(token, now()).first();
+  return row ? { name: row.name, role: row.role, lastSeen: row.last_seen, token } : null;
+}
+async function readJson(req) {
+  try { const d = await req.json(); return d && typeof d === 'object' ? d : {}; } catch { return {}; }
+}
+const rowOut = r => Object.assign(JSON.parse(r.data), { id: r.id, updatedAt: r.updated_at }, r.deleted ? { deleted: true } : {});
+
+// Fields a client may store on a post; anything else is dropped.
+const POST_FIELDS = ['brand', 'topic', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'visualCopy', 'slidesCopy', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
+function cleanPost(d) {
+  const o = {};
+  for (const k of POST_FIELDS) if (k in d) o[k] = d[k];
+  return o;
+}
+
+async function api(req, env, url, user) {
+  const path = url.pathname;
+  const m = req.method;
+
+  if (path === '/api/sync' && m === 'GET') {
+    const since = Math.max(0, Number(url.searchParams.get('since')) || 0);
+    const t = now();
+    const [p, c, a] = await env.DB.batch([
+      env.DB.prepare('SELECT id, data, updated_at, deleted FROM posts WHERE updated_at > ?').bind(since),
+      env.DB.prepare('SELECT id, data, updated_at FROM comments WHERE updated_at > ?').bind(since),
+      env.DB.prepare('SELECT id, at, data FROM activity WHERE at > ? ORDER BY at DESC LIMIT 200').bind(since),
+    ]);
+    return json({
+      now: t,
+      me: { name: user.name, role: user.role, lastSeen: user.lastSeen },
+      posts: p.results.map(rowOut),
+      comments: c.results.map(rowOut),
+      activity: a.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, at: r.at })),
+    });
+  }
+
+  if (path === '/api/posts' && m === 'POST') {
+    const d = cleanPost(await readJson(req));
+    const id = randomId(10);
+    const t = now();
+    d.createdAt = t; d.updatedBy = user.name;
+    await env.DB.prepare('INSERT INTO posts (id, data, created_at, updated_at) VALUES (?, ?, ?, ?)').bind(id, JSON.stringify(d), t, t).run();
+    return json({ id, updatedAt: t });
+  }
+
+  let mm = path.match(/^\/api\/posts\/([\w-]{1,64})$/);
+  if (mm) {
+    const id = mm[1];
+    const row = await env.DB.prepare('SELECT data, deleted FROM posts WHERE id = ?').bind(id).first();
+    if (!row) return err('Not found', 404);
+    const t = now();
+    if (m === 'PATCH') {
+      const d = Object.assign(JSON.parse(row.data), cleanPost(await readJson(req)), { updatedBy: user.name });
+      await env.DB.prepare('UPDATE posts SET data = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(d), t, id).run();
+      return json({ ok: true, updatedAt: t });
+    }
+    if (m === 'DELETE') {
+      await env.DB.prepare('UPDATE posts SET deleted = 1, updated_at = ? WHERE id = ?').bind(t, id).run();
+      return json({ ok: true });
+    }
+  }
+
+  if (path === '/api/comments' && m === 'POST') {
+    const b = await readJson(req);
+    const text = String(b.text || '').slice(0, 5000).trim();
+    const postId = String(b.postId || '');
+    if (!text || !postId) return err('A comment needs text.');
+    const id = randomId(10), t = now();
+    const d = { postId, text, by: user.name, at: t, done: false };
+    await env.DB.prepare('INSERT INTO comments (id, post_id, data, updated_at) VALUES (?, ?, ?, ?)').bind(id, postId, JSON.stringify(d), t).run();
+    return json(Object.assign(d, { id, updatedAt: t }));
+  }
+  mm = path.match(/^\/api\/comments\/([\w-]{1,64})$/);
+  if (mm && m === 'PATCH') {
+    const row = await env.DB.prepare('SELECT data FROM comments WHERE id = ?').bind(mm[1]).first();
+    if (!row) return err('Not found', 404);
+    const b = await readJson(req), t = now();
+    const d = JSON.parse(row.data);
+    if (b.done) Object.assign(d, { done: true, doneBy: user.name, doneAt: t });
+    else Object.assign(d, { done: false, doneBy: null, doneAt: null });
+    await env.DB.prepare('UPDATE comments SET data = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(d), t, mm[1]).run();
+    return json({ ok: true, updatedAt: t });
+  }
+
+  if (path === '/api/activity' && m === 'POST') {
+    const b = await readJson(req);
+    const keep = ['kind', 'postId', 'topic', 'date', 'brand', 'from', 'to', 'slot', 'field', 'text', 'n'];
+    const d = {};
+    for (const k of keep) if (k in b) d[k] = typeof b[k] === 'string' ? b[k].slice(0, 300) : b[k];
+    d.by = user.name;
+    const t = now();
+    await env.DB.prepare('INSERT INTO activity (id, at, data) VALUES (?, ?, ?)').bind(randomId(10), t, JSON.stringify(d)).run();
+    return json({ ok: true });
+  }
+
+  if (path === '/api/me' && m === 'POST') {
+    const b = await readJson(req);
+    await env.DB.prepare('UPDATE users SET last_seen = ? WHERE name = ?').bind(Number(b.lastSeen) || now(), user.name).run();
+    return json({ ok: true });
+  }
+
+  if (path === '/api/logout' && m === 'POST') {
+    await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(user.token).run();
+    return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) });
+  }
+
+  if (path === '/api/images' && m === 'POST') {
+    const mime = (req.headers.get('content-type') || '').split(';')[0];
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(mime)) return err('Only images can be uploaded.');
+    const bytes = await req.arrayBuffer();
+    if (bytes.byteLength > MAX_IMAGE) return err('That image is too big. Keep it under 1.9 MB.');
+    const id = randomId(12);
+    await env.IMG.prepare('INSERT INTO images (id, mime, bytes, created_at) VALUES (?, ?, ?, ?)').bind(id, mime, bytes, now()).run();
+    return json({ id, url: '/img/' + id });
+  }
+  mm = path.match(/^\/api\/images\/([a-f0-9]{24})$/);
+  if (mm && m === 'DELETE') {
+    await env.IMG.prepare('DELETE FROM images WHERE id = ?').bind(mm[1]).run();
+    return json({ ok: true });
+  }
+
+  if (path === '/api/users' && m === 'GET') {
+    if (user.role !== 'admin') return err('Only the admin can see this.', 403);
+    const r = await env.DB.prepare('SELECT name, role, pw_hash IS NOT NULL AS has_pw, invite_expires FROM users').all();
+    return json(r.results.map(u => ({ name: u.name, role: u.role, hasPassword: !!u.has_pw, inviteOpen: !!u.invite_expires && u.invite_expires > now() })));
+  }
+  mm = path.match(/^\/api\/users\/(\w+)\/invite$/);
+  if (mm && m === 'POST') {
+    if (user.role !== 'admin') return err('Only the admin can do this.', 403);
+    if (!PEOPLE.includes(mm[1])) return err('Unknown person.', 404);
+    const token = randomId(24);
+    await env.DB.prepare('UPDATE users SET invite_token = ?, invite_expires = ? WHERE name = ?').bind(token, now() + 7 * DAY, mm[1]).run();
+    return json({ link: url.origin + '/?invite=' + token });
+  }
+
+  return err('Not found', 404);
+}
+
+async function publicApi(req, env, url) {
+  const path = url.pathname;
+  if (path === '/api/login' && req.method === 'POST') {
+    const b = await readJson(req);
+    const name = String(b.name || '');
+    const u = await env.DB.prepare('SELECT name, pw_hash, pw_salt, fails, lock_until FROM users WHERE name = ?').bind(name).first();
+    if (!u || !u.pw_hash) return err('That name or password is not right.', 401);
+    if (u.lock_until > now()) return err('Too many tries. Wait 10 minutes and try again.', 429);
+    const { hash } = await hashPassword(String(b.password || ''), u.pw_salt);
+    if (!sameText(hash, u.pw_hash)) {
+      const fails = u.fails + 1;
+      await env.DB.prepare('UPDATE users SET fails = ?, lock_until = ? WHERE name = ?').bind(fails >= 5 ? 0 : fails, fails >= 5 ? now() + 10 * 60000 : 0, name).run();
+      return err('That name or password is not right.', 401);
+    }
+    await env.DB.prepare('UPDATE users SET fails = 0, lock_until = 0 WHERE name = ?').bind(name).run();
+    const token = await startSession(env, name);
+    return json({ ok: true }, 200, { 'set-cookie': sessionCookie(token, SESSION_DAYS * 86400) });
+  }
+  if (path === '/api/setup') {
+    const admin = await env.DB.prepare("SELECT pw_hash, lock_until FROM users WHERE name = 'Kiki'").first();
+    const needed = !!admin && !admin.pw_hash;
+    if (req.method === 'GET') return json({ needed, hasCode: !!env.SETUP_CODE });
+    if (req.method === 'POST') {
+      if (!needed) return err('Setup is already done. Sign in instead.', 403);
+      if (!env.SETUP_CODE) return err('Add the SETUP_CODE secret in Cloudflare first, then try again.', 400);
+      if (admin.lock_until > now()) return err('Too many tries. Wait 10 minutes and try again.', 429);
+      const b = await readJson(req);
+      if (!sameText(String(b.code || ''), String(env.SETUP_CODE))) {
+        await env.DB.prepare("UPDATE users SET fails = fails + 1, lock_until = CASE WHEN fails + 1 >= 5 THEN ? ELSE 0 END WHERE name = 'Kiki'").bind(now() + 10 * 60000).run();
+        return err('That setup code is not right.', 401);
+      }
+      const password = String(b.password || '');
+      if (password.length < 8) return err('Use at least 8 characters for your password.');
+      const { hash, salt } = await hashPassword(password);
+      await env.DB.prepare("UPDATE users SET pw_hash = ?, pw_salt = ?, fails = 0, lock_until = 0 WHERE name = 'Kiki'").bind(hash, salt).run();
+      const token = await startSession(env, 'Kiki');
+      return json({ ok: true }, 200, { 'set-cookie': sessionCookie(token, SESSION_DAYS * 86400) });
+    }
+  }
+  let mm = path.match(/^\/api\/invite\/([a-f0-9]{48})$/);
+  if (mm && req.method === 'GET') {
+    const u = await env.DB.prepare('SELECT name FROM users WHERE invite_token = ? AND invite_expires > ?').bind(mm[1], now()).first();
+    return u ? json({ name: u.name }) : err('This invite link has expired or was already used. Ask Kiki for a new one.', 404);
+  }
+  if (path === '/api/invite' && req.method === 'POST') {
+    const b = await readJson(req);
+    const password = String(b.password || '');
+    if (password.length < 8) return err('Use at least 8 characters.');
+    const u = await env.DB.prepare('SELECT name FROM users WHERE invite_token = ? AND invite_expires > ?').bind(String(b.token || ''), now()).first();
+    if (!u) return err('This invite link has expired or was already used. Ask Kiki for a new one.', 404);
+    const { hash, salt } = await hashPassword(password);
+    await env.DB.prepare('UPDATE users SET pw_hash = ?, pw_salt = ?, invite_token = NULL, invite_expires = NULL, fails = 0, lock_until = 0 WHERE name = ?').bind(hash, salt, u.name).run();
+    await env.DB.prepare('DELETE FROM sessions WHERE name = ?').bind(u.name).run();
+    const token = await startSession(env, u.name);
+    return json({ ok: true, name: u.name }, 200, { 'set-cookie': sessionCookie(token, SESSION_DAYS * 86400) });
+  }
+  return null;
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    try {
+      if (path.startsWith('/api/') || path.startsWith('/img/') || path.startsWith('/seed/')) await ensureSetup(env);
+      if (path.startsWith('/api/')) {
+        if (req.method !== 'GET') {
+          const origin = req.headers.get('origin');
+          if (origin && origin !== url.origin) return err('Not allowed.', 403);
+        }
+        const pub = await publicApi(req, env, url);
+        if (pub) return pub;
+        const user = await currentUser(req, env);
+        if (!user) return err('Please sign in.', 401);
+        return await api(req, env, url, user);
+      }
+      if (path.startsWith('/img/')) {
+        const user = await currentUser(req, env);
+        if (!user) return new Response('Please sign in.', { status: 401 });
+        const id = path.slice(5);
+        if (!/^[a-f0-9]{24}$/.test(id)) return new Response('Not found', { status: 404 });
+        const row = await env.IMG.prepare('SELECT mime, bytes FROM images WHERE id = ?').bind(id).first();
+        if (!row) return new Response('Not found', { status: 404 });
+        return new Response(new Uint8Array(row.bytes), { headers: { 'content-type': row.mime, 'cache-control': 'private, max-age=31536000, immutable' } });
+      }
+      if (path.startsWith('/seed/')) {
+        const user = await currentUser(req, env);
+        if (!user) return new Response('Please sign in.', { status: 401 });
+      }
+      const res = await env.ASSETS.fetch(req);
+      const h = new Headers(res.headers);
+      h.set('x-content-type-options', 'nosniff');
+      h.set('referrer-policy', 'same-origin');
+      h.set('x-frame-options', 'DENY');
+      return new Response(res.body, { status: res.status, headers: h });
+    } catch (e) {
+      return err('Something went wrong on the server: ' + (e && e.message || e), 500);
+    }
+  },
+};

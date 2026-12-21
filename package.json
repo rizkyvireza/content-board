@@ -1,0 +1,14 @@
+{
+  "name": "content-board",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Content approval board for the DCConnect and ARNet social media team, on Cloudflare Workers.",
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}
