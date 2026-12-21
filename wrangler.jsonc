@@ -8,5 +8,6 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "content-board" },
     { "binding": "IMG", "database_name": "content-board-images" }
-  ]
+  ],
+  "vars": { "SETUP_CODE": "dcconnect2026" }
 }
