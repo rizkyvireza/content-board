@@ -2,9 +2,10 @@
 // On first run it creates its own tables, the four team accounts and the December sample month.
 import SEED from './seed.json';
 import JAN2027 from './import-2027-01.json';
+import EMAIL2611 from './import-email-2026-11.json';
 
 // One-time imports: each runs once, the first time the server starts after it is added.
-const IMPORTS = [['2027-01', JAN2027]];
+const IMPORTS = [['2027-01', JAN2027], ['email-2026-11', EMAIL2611]];
 const DAY = 86400000;
 const SESSION_DAYS = 30;
 const MAX_IMAGE = 1900000;
@@ -27,6 +28,8 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS activity_at ON activity(at)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)',
   'CREATE TABLE IF NOT EXISTS summaries (k TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS versions (id TEXT PRIMARY KEY, post_id TEXT NOT NULL, at INTEGER NOT NULL, by TEXT, body TEXT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS versions_post ON versions(post_id, at)',
 ];
 let ready = false;
 async function ensureSetup(env) {
@@ -92,7 +95,7 @@ async function readJson(req) {
 const rowOut = r => Object.assign(JSON.parse(r.data), { id: r.id, updatedAt: r.updated_at }, r.deleted ? { deleted: true } : {});
 
 // Fields a client may store on a post; anything else is dropped.
-const POST_FIELDS = ['brand', 'audience', 'topic', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'visualCopy', 'slidesCopy', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
+const POST_FIELDS = ['kind', 'subject', 'preview', 'schedule', 'body', 'brand', 'audience', 'topic', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'visualCopy', 'slidesCopy', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
 function cleanPost(d) {
   const o = {};
   for (const k of POST_FIELDS) if (k in d) o[k] = d[k];
@@ -143,8 +146,20 @@ async function api(req, env, url, user) {
     if (!row) return err('Not found', 404);
     const t = now();
     if (m === 'PATCH') {
-      const d = Object.assign(JSON.parse(row.data), cleanPost(await readJson(req)), { updatedBy: user.name });
-      await env.DB.prepare('UPDATE posts SET data = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(d), t, id).run();
+      const old = JSON.parse(row.data);
+      const raw = await readJson(req);
+      const patch = cleanPost(raw);
+      const d = Object.assign({}, old, patch, { updatedBy: user.name });
+      const text = JSON.stringify(d);
+      if (text.length > 900000) return err('This is too long to save. Make it shorter or move large images out.');
+      const ops = [env.DB.prepare('UPDATE posts SET data = ?, updated_at = ? WHERE id = ?').bind(text, t, id)];
+      // Keep a version of an email body at most every 10 minutes per person, and always the one before a restore.
+      if ('body' in patch && typeof old.body === 'string' && old.body !== patch.body) {
+        const last = await env.DB.prepare('SELECT at, by FROM versions WHERE post_id = ? ORDER BY at DESC LIMIT 1').bind(id).first();
+        if (!last || t - last.at > 10 * 60000 || last.by !== user.name || raw.restored)
+          ops.push(env.DB.prepare('INSERT INTO versions (id, post_id, at, by, body) VALUES (?, ?, ?, ?, ?)').bind(randomId(10), id, t, old.updatedBy || user.name, old.body));
+      }
+      await env.DB.batch(ops);
       return json({ ok: true, updatedAt: t });
     }
     if (m === 'DELETE') {
@@ -164,6 +179,25 @@ async function api(req, env, url, user) {
     return json({ ok: true, updatedAt: t });
   }
 
+  mm = path.match(/^\/api\/posts\/([\w-]{1,64})\/versions$/);
+  if (mm && m === 'GET') {
+    const r = await env.DB.prepare('SELECT id, at, by, length(body) AS size FROM versions WHERE post_id = ? ORDER BY at DESC LIMIT 100').bind(mm[1]).all();
+    return json(r.results);
+  }
+  mm = path.match(/^\/api\/versions\/([a-f0-9]{20})$/);
+  if (mm && m === 'GET') {
+    const v = await env.DB.prepare('SELECT id, post_id, at, by, body FROM versions WHERE id = ?').bind(mm[1]).first();
+    return v ? json(v) : err('Not found', 404);
+  }
+  if (path === '/api/activity' && m === 'GET') {
+    const mo = String(url.searchParams.get('month') || '');
+    if (!/^\d{4}-\d{2}$/.test(mo)) return err('Pick a month.');
+    const [y, mn] = mo.split('-').map(Number);
+    const from = Date.UTC(y, mn - 1, 1) - 14 * 3600000, to = Date.UTC(y, mn, 1) + 14 * 3600000;
+    const r = await env.DB.prepare('SELECT id, at, data FROM activity WHERE at >= ? AND at < ? ORDER BY at DESC LIMIT 2000').bind(from, to).all();
+    return json(r.results.map(x => Object.assign(JSON.parse(x.data), { id: x.id, at: x.at })));
+  }
+
   if (path === '/api/comments' && m === 'POST') {
     const b = await readJson(req);
     const text = String(b.text || '').slice(0, 5000).trim();
@@ -173,6 +207,10 @@ async function api(req, env, url, user) {
     const d = { postId, text, by: user.name, at: t, done: false };
     const replyTo = String(b.replyTo || '');
     if (/^[\w-]{1,80}$/.test(replyTo)) d.replyTo = replyTo;
+    const anchor = String(b.anchor || '');
+    if (/^[\w-]{1,40}$/.test(anchor)) d.anchor = anchor;
+    if (b.quote) d.quote = String(b.quote).slice(0, 400);
+    if (Array.isArray(b.mentions)) d.mentions = b.mentions.map(String).slice(0, 10);
     await env.DB.prepare('INSERT INTO comments (id, post_id, data, updated_at) VALUES (?, ?, ?, ?)').bind(id, postId, JSON.stringify(d), t).run();
     return json(Object.assign(d, { id, updatedAt: t }));
   }
@@ -182,8 +220,14 @@ async function api(req, env, url, user) {
     if (!row) return err('Not found', 404);
     const b = await readJson(req), t = now();
     const d = JSON.parse(row.data);
-    if (b.done) Object.assign(d, { done: true, doneBy: user.name, doneAt: t });
-    else Object.assign(d, { done: false, doneBy: null, doneAt: null });
+    if ('done' in b) {
+      if (b.done) Object.assign(d, { done: true, doneBy: user.name, doneAt: t });
+      else Object.assign(d, { done: false, doneBy: null, doneAt: null });
+    }
+    if ('seen' in b) {
+      if (b.seen) Object.assign(d, { seen: true, seenBy: user.name, seenAt: t });
+      else Object.assign(d, { seen: false, seenBy: null, seenAt: null });
+    }
     await env.DB.prepare('UPDATE comments SET data = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(d), t, mm[1]).run();
     return json({ ok: true, updatedAt: t });
   }
