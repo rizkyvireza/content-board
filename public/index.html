@@ -103,6 +103,7 @@ h1{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:0;line-height:1.1
   <div class="head"><div><h1 id="title">Calendar</h1><p class="sub" id="sub">Connecting to the board…</p></div>
     <div class="acts" id="acts"><div class="mnav"><button id="prevM" aria-label="Previous month">‹</button><span id="mLabel">…</span><button id="nextM" aria-label="Next month">›</button></div>
     <button class="btn dark" id="newBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Content</button></div></div>
+  <div class="fbar hide" id="folderBar" data-fkind="ep"></div>
   <div class="tabs" id="tabs" role="group" aria-label="Filter by status"></div>
   <div id="sample"></div>
 
@@ -494,7 +495,80 @@ body.ro .stlink{pointer-events:none}
 .bf-sl p,.bf-cap{margin:0;white-space:pre-wrap;word-break:break-word;font-size:13.5px}
 .bf-cap{background:#f5f5f7;border-radius:12px;padding:12px 14px}
 </style>
-<section id="v-mail" class="hide"><div class="mlay"><nav class="mlist" id="mlist" aria-label="Email drafts"></nav><div id="mmain"></div></div></section>
+<style>
+.fbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;background:var(--panel);border-radius:14px;padding:8px 10px 8px 12px;margin:0 0 14px}
+.fbar.hide{display:none}
+.fbar .fico{width:30px;height:30px;border-radius:9px;background:light-dark(#e3f3f3,rgba(3,131,135,.25));color:#038387;display:grid;place-items:center;flex:none}
+.fbar .flab{display:flex;flex-direction:column;line-height:1.25;font-weight:600;font-size:13px;margin-right:4px}
+.fbar .flab small{font-weight:500;font-size:12px;color:var(--mute)}
+.fbar .flink{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:min(560px,100%);height:32px;padding:0 13px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:13px;text-decoration:none}
+.fbar .flink:hover{border-color:#038387;box-shadow:0 0 0 3px light-dark(rgba(3,131,135,.12),rgba(3,131,135,.3))}
+.fbar .flink span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbar .flink svg{flex:none;color:#038387}
+.fbar .fedit{width:32px;height:32px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink2);display:grid;place-items:center}
+.fbar .fedit:hover{background:var(--hover);color:var(--ink)}
+.fbar .fadd{height:32px;padding:0 13px;border-radius:99px;border:1px dashed var(--mute);background:none;color:var(--ink2);font-weight:600;font-size:13px}
+.fbar .fadd:hover{border-color:#038387;color:#038387}
+.fbar .fnone{font-size:13px;color:var(--mute)}
+.fbar .fby{font-size:12px;color:var(--mute);margin-left:auto}
+.fbar form{display:flex;gap:6px;flex:1;min-width:260px;align-items:center}
+.fbar form input{flex:1;min-width:0;height:34px;border:1px solid var(--line);border-radius:10px;padding:0 11px;background:var(--card);color:var(--ink);font-size:13.5px}
+.fbar form input:focus{outline:0;box-shadow:0 0 0 3px var(--acct);border-color:var(--acc)}
+body.ro .fbar .fedit,body.ro .fbar .fadd{display:none}
+</style>
+<style>
+.rbox{position:relative;width:100%;min-height:60px;border:1px solid transparent;border-radius:10px;background:var(--panel);padding:10px 12px;line-height:1.55;font-size:13.5px;color:var(--ink);cursor:text;overflow-wrap:anywhere}
+.rbox:hover{border-color:var(--line)}
+.rbox.on{background:var(--card);border-color:var(--line);box-shadow:0 0 0 3px var(--acct);border-top-left-radius:0;border-top-right-radius:0}
+.rbox.empty::before{content:attr(data-ph);color:var(--mute);pointer-events:none}
+.rbox .ProseMirror{outline:0;min-height:38px}
+.rbox p{margin:0;min-height:1.55em}
+.rbox ul,.rbox ol{margin:2px 0 4px;padding-left:22px}
+.rbox li p{min-height:0}
+.rbox a{color:light-dark(#1155cc,#8ab4f8);text-decoration:underline}
+.rbox h1,.rbox h2,.rbox h3{margin:4px 0;font-size:1.15em}
+.rbox mark.cmt{background:transparent;color:inherit;border-radius:2px;cursor:pointer}
+.rbox p.is-editor-empty:first-child::before{content:attr(data-placeholder);color:var(--mute);float:left;height:0;pointer-events:none}
+.vcbox .rbox{background:var(--card)}
+.vcbox .rbox.on{box-shadow:0 0 0 3px light-dark(#cfe0f6,rgba(66,133,244,.3))}
+mark.cmt.flash{animation:mflash 1.4s ease}
+@keyframes mflash{0%,40%{outline:2px solid #f08a24;outline-offset:2px}100%{outline:2px solid transparent}}
+.rtb{position:sticky;top:6px;z-index:8;display:flex;flex-wrap:wrap;align-items:center;gap:1px;background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;padding:4px 5px;margin-bottom:-12px;box-shadow:0 -2px 10px rgba(0,0,0,.04)}
+.col .rtb,.cs .rtb{margin-bottom:-10px}
+.rtb button.tb{height:28px;min-width:28px;padding:0 4px;border:0;border-radius:6px;background:none;color:var(--ink2);display:inline-flex;align-items:center;justify-content:center;gap:5px;font:600 12.5px Inter,sans-serif}
+.rtb button.tb:hover{background:var(--hover);color:var(--ink)}
+.rtb button.tb[aria-pressed=true]{background:var(--acct);color:var(--ink)}
+.rtb button.tb:disabled{opacity:.3;pointer-events:none}
+.rtb button.tb.wide{background:var(--acct);color:var(--ink);padding:0 9px;margin-left:2px}
+.rtb button.tb.caret{min-width:13px;width:13px;padding:0;margin-left:-3px}
+.rtb button.tb.caret svg{width:11px;height:11px}
+.rtb svg{width:16px;height:16px;flex:none}
+.rtb .split{display:inline-flex;align-items:center}
+.rtb .tt{font:700 14px/1 Georgia,serif}
+.rtb .cbar{display:inline-flex;flex-direction:column;align-items:center;line-height:1}
+.rtb .cbar svg{width:14px;height:14px}
+.rtb .cbar i{display:block;width:16px;height:4px;border-radius:1px;margin-top:1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.rtb select{height:28px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;padding:0 4px}
+.rtb .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+.lab .mini,.k .mini{margin-left:auto;border:0;background:var(--panel);border-radius:99px;padding:3px 10px;font:600 11.5px Inter,sans-serif;color:var(--ink2);cursor:pointer}
+.lab .mini:hover,.k .mini:hover{background:var(--hover);color:var(--ink)}
+.k .mini{margin-right:6px}
+.pcomp{display:flex;flex-direction:column;gap:8px;background:light-dark(#fff4e8,rgba(240,138,36,.12));border:1px solid light-dark(#fbdcb9,rgba(240,138,36,.30));border-radius:12px;padding:10px 12px}
+.pcomp blockquote{margin:0;padding:2px 0 2px 10px;border-left:3px solid #f5c542;color:var(--ink2);font-size:12.5px;max-height:4.6em;overflow:hidden}
+.pcomp textarea{background:var(--card);min-height:52px}
+.pcomp .fr{display:flex;gap:6px;justify-content:flex-end}
+.cm .c[data-anchor]{cursor:pointer}
+.cm .c[data-anchor] blockquote{border-left-color:#f5c542}
+.cm .c.flash{animation:cflash 1.4s ease}
+@keyframes cflash{0%,40%{box-shadow:0 0 0 3px #f08a24}100%{box-shadow:0 0 0 3px transparent}}
+.bf-rich{white-space:normal}
+.bf-rich p{margin:0;min-height:1.55em}
+.bf-rich ul,.bf-rich ol{margin:2px 0 4px;padding-left:22px}
+.bf-rich mark{background:none;color:inherit}
+.bf-rich a{color:#1155cc}
+body.ro .rbox{cursor:default}
+</style>
+<section id="v-mail" class="hide"><div class="fbar" id="mfolderBar" data-fkind="mail"></div><div class="mlay"><nav class="mlist" id="mlist" aria-label="Email drafts"></nav><div id="mmain"></div></div></section>
 <div class="modal hide" id="histModal"><div class="box wide"><h2>Version history</h2><p>A version is kept every time someone edits after a 10-minute break, and before every restore.</p><div class="vlist" id="vlist"></div><div class="vprev hide" id="vprev"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn dark sm hide" data-vrestore id="vrestore">Restore this version</button><button class="btn sm" id="histClose">Close</button></div></div></div>
 <section id="v-summary" class="hide"><div id="summary"></div></section>
 <section id="v-todo" class="hide"><div class="tgrid" id="todo"></div></section>
@@ -589,7 +663,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CHECK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>';
 const EYE='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-const I={copyimg:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><circle cx="13" cy="13" r="1.5"/><path d="m22 18-3-3-6 6"/></svg>',ext:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',cal:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>',
+const I={folder:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',pen:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg>',copyimg:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><circle cx="13" cy="13" r="1.5"/><path d="m22 18-3-3-6 6"/></svg>',ext:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',cal:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>',
  globe:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
  type:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>',
  msg:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>'};
@@ -668,7 +742,7 @@ function renderHead(){const mp=monthPosts(month);const ml=MON[+month.slice(5)-1]
   $('title').textContent=VIEWS[view];$('mLabel').textContent=ml;
   const ex=mp.filter(p=>p.exported).length;
   $('sub').textContent=!loaded&&db?'Loading the board…':view==='mail'?BRANDS[brand].name+' · '+mineEmails().filter(p=>(p.date||'').slice(0,7)===month).length+' email drafts in '+ml:view==='summary'?BRANDS[brand].name+' · '+ml+'. Counts update by themselves; use Edit to fine-tune any part.':view==='todo'?'What each person needs to do in '+ml+'.':view==='activity'?'Every change and comment on '+BRANDS[brand].name+', newest first.':BRANDS[brand].name+' · '+mp.length+' contents · '+ex+' exported';
-  const showTabs=view==='calendar'||view==='slides';$('tabs').classList.toggle('hide',!showTabs);$('newBtn').classList.toggle('hide',!(showTabs||view==='mail'));$('newBtn').lastChild.textContent=view==='mail'?'Email':'Content';$('acts').classList.remove('hide');
+  const showTabs=view==='calendar'||view==='slides';$('tabs').classList.toggle('hide',!showTabs);$('folderBar').classList.toggle('hide',!showTabs);renderFolder($('folderBar'));if(view==='mail')renderFolder($('mfolderBar'));$('newBtn').classList.toggle('hide',!(showTabs||view==='mail'));$('newBtn').lastChild.textContent=view==='mail'?'Email':'Content';$('acts').classList.remove('hide');
   const cnt={};mp.forEach(p=>cnt[p.status||'']=(cnt[p.status||'']||0)+1);
   $('tabs').innerHTML=`<button data-f="*" aria-pressed="${filt===null}">All<span class="ct">${mp.length}</span></button>`+[...ST,NONE].map(s=>`<button data-f="${esc(s.k)}" aria-pressed="${filt===s.k}"><span class="dot" style="--c:${s.c}"></span>${esc(s.k||'No status')}<span class="ct">${cnt[s.k]||0}</span></button>`).join('');
   $('sample').innerHTML=mp.some(p=>p.sample)&&showTabs?'<p class="sample">Sample month, imported from the December 2026 deck so the team can try the board. Real use starts in January.</p>':'';
@@ -716,8 +790,8 @@ function slideHTML(p){return `<article class="slide" id="s-${esc(p.id)}" data-id
    <div class="cols"><div class="col vis"><div class="lab">Visual<label class="btn sm upl" style="cursor:pointer">Add screenshots<input type="file" accept="image/*" multiple class="hide" data-up></label></div><div class="shots"></div><span class="lab" data-upmsg style="min-height:0"></span>
      <div class="lab">Source link</div><input class="srcin" data-f="source" placeholder="Paste the link to the article this content is based on" aria-label="Source link"><div class="srcl"></div>
      <div class="vcbox"><div class="lab">Copy on the visual<span class="fmt"><button data-fmt="single">Single image</button><button data-fmt="carousel">Carousel</button></span></div>
-     <textarea data-f="visualCopy" placeholder="Headline and text that go on the design"></textarea><div class="cs"></div></div></div>
-    <div class="col"><div class="lab">Caption</div><textarea data-f="caption" placeholder="Caption"></textarea><div class="extra cs"></div><button class="btn sm" data-addx style="align-self:flex-start">+ Caption version</button></div></div>
+     <div class="rbox" data-rk="visualCopy" data-ph="Headline and text that go on the design"></div><div class="cs"></div></div></div>
+    <div class="col"><div class="lab">Caption<button type="button" class="mini" data-cpt="caption" data-tip="Copy as plain text, ready to paste into LinkedIn or Instagram">Copy text</button></div><div class="rbox" data-rk="caption" data-ph="Caption"></div><div class="extra cs"></div><button class="btn sm" data-addx style="align-self:flex-start">+ Caption version</button></div></div>
    <div class="cm hide"><div data-clist style="display:flex;flex-direction:column;gap:8px"></div><form data-cform><textarea placeholder="Write a comment. Type @ to mention someone" aria-label="Comment"></textarea><button class="btn dark sm">Send</button></form></div>
    <div class="sft"><button class="del" data-del>Delete content</button></div></div></article>`}
 function setVal(el,v){if(document.activeElement!==el&&el.value!==(v??''))el.value=v??''}
@@ -735,18 +809,17 @@ function patchSlide(el,p,no){const s=stOf(p);
   {const sl=el.querySelector('.srcl');const sk=p.source||'';if(sl._k!==sk){sl._k=sk;sl.innerHTML=srcUrls(sk).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(u)}">${I.ext}<span>Open ${esc(hostOf(u))}</span></a>`).join('')}}
   el.querySelectorAll('[data-aud]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.aud===(p.audience||'Global')));
   const f=fmtOf(p);el.querySelectorAll('[data-fmt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fmt===f));
-  el.querySelector('[data-f=visualCopy]').classList.toggle('hide',f!=='single');
+  el.querySelector('.rbox[data-rk=visualCopy]').classList.toggle('hide',f!=='single');
   const cs=el.querySelector('.vis .cs');cs.classList.toggle('hide',f!=='carousel');
   const arr=p.slidesCopy&&p.slidesCopy.length?p.slidesCopy:[p.visualCopy||''];const ck=arr.length+'';
-  if(cs._k!==ck&&!(cs.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')){cs._k=ck;cs.innerHTML=arr.map((t,i)=>`<div class="s"><div>Slide ${i+1}${arr.length>1?`<button data-scrm="${i}">Remove</button>`:''}</div><textarea data-sc="${i}" placeholder="Text on slide ${i+1}"></textarea></div>`).join('')+'<button class="btn sm" data-scadd style="align-self:flex-start">+ Add slide</button>'}
-  cs.querySelectorAll('[data-sc]').forEach(t=>setVal(t,arr[+t.dataset.sc]));
-  const xk=JSON.stringify(p.extra||[]);const xe=el.querySelector('.extra');if(xe._k!==xk&&!xe.contains(document.activeElement)){xe._k=xk;
-    xe.innerHTML=(p.extra||[]).map((x,i)=>`<div class="s"><div class="k"><input data-xl="${i}" aria-label="Caption version name"><button data-xrm="${i}">Remove</button></div><textarea data-xt="${i}"></textarea></div>`).join('');
-    (p.extra||[]).forEach((x,i)=>{xe.querySelector(`[data-xl="${i}"]`).value=x.label||'';xe.querySelector(`[data-xt="${i}"]`).value=x.text||''})}
+  if(cs._k!==ck&&!(redBox&&cs.contains(redBox))){cs._k=ck;cs.innerHTML=arr.map((t,i)=>`<div class="s"><div>Slide ${i+1}${arr.length>1?`<button data-scrm="${i}">Remove</button>`:''}</div><div class="rbox" data-rk="sc:${i}" data-ph="Text on slide ${i+1}"></div></div>`).join('')+'<button class="btn sm" data-scadd style="align-self:flex-start">+ Add slide</button>'}
+  const xk=(p.extra||[]).length+'';const xe=el.querySelector('.extra');if(xe._k!==xk&&!(redBox&&xe.contains(redBox))){xe._k=xk;
+    xe.innerHTML=(p.extra||[]).map((x,i)=>`<div class="s"><div class="k"><input data-xl="${i}" aria-label="Caption version name"><button type="button" class="mini" data-cpt="xt:${i}" data-tip="Copy as plain text">Copy text</button><button data-xrm="${i}">Remove</button></div><div class="rbox" data-rk="xt:${i}" data-ph="Caption text"></div></div>`).join('')}
+  (p.extra||[]).forEach((x,i)=>{const l=xe.querySelector(`[data-xl="${i}"]`);if(l)setVal(l,x.label||'')});paintRich(el,p);
   const cl=comments.get(p.id)||[];const tops=cl.filter(c=>!c.replyTo||!cl.some(x=>x.id===c.replyTo));
   const open=tops.filter(c=>!c.done).length;{const cb=el.querySelector('[data-cmt]');cb.innerHTML=I.msg+(tops.length?'Comments'+(open?`<span class="n">${open}</span>`:'<span class="n ok">✓</span>'):'Comment');cb.setAttribute('aria-expanded',!el.querySelector('.cm').classList.contains('hide'))}
   const list=el.querySelector('[data-clist]');const lk=cl.map(c=>c.id+(c.done?1:0)+(c.seen?1:0)).join()+teamNames().join();if(list._k!==lk&&!list.contains(document.activeElement)){list._k=lk;
-    list.innerHTML=tops.map(c=>threadHTML(c,cl)).join('')||'<p class="empty">No comments yet.</p>'}}
+    list.innerHTML=tops.map(c=>threadHTML(c,cl,c.anchor?` data-anchor="${esc(c.anchor)}"`:'')).join('')||'<p class="empty">No comments yet. Select words in a text box and click Comment to pin one to them.</p>'}}
 // ---- comment threads (shared by contents and emails) ----
 const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function mentionsIn(text){const l=String(text||'').toLowerCase();return Object.keys(PEOPLE).filter(n=>l.includes('@'+n.toLowerCase()))}
@@ -798,7 +871,7 @@ $('slides').addEventListener('input',e=>{const t=e.target;const el=t.closest('.s
   if(t.matches('[data-xt],[data-xl]')){clearTimeout(timers[id+'x']);timers[id+'x']=setTimeout(()=>saveExtra(el),700)}
   if(t.matches('[data-sc]')){clearTimeout(timers[id+'sc']);timers[id+'sc']=setTimeout(()=>upd(id,{slidesCopy:readSlides(el)}),700)}});
 const readSlides=el=>[...el.querySelectorAll('[data-sc]')].map(t=>t.value);
-function saveExtra(el){const rows=[...el.querySelectorAll('.extra .s')].map(r=>({label:r.querySelector('[data-xl]').value,text:r.querySelector('[data-xt]').value}));el.querySelector('.extra')._k=JSON.stringify(rows);return upd(el.dataset.id,{extra:rows})}
+function saveExtra(el){const p=posts.get(el.dataset.id);if(!p)return;const rows=(p.extra||[]).map((x,i)=>Object.assign({},x,{label:(el.querySelector(`[data-xl="${i}"]`)||{}).value??x.label}));return upd(el.dataset.id,{extra:rows})}
 $('slides').addEventListener('focusout',e=>{const t=e.target;const el=t.closest('.slide');if(!el||!focusVal.has(t))return;const before=focusVal.get(t);focusVal.delete(t);if(before===t.value||t.dataset.f==='date')return;const p=posts.get(el.dataset.id);if(!p)return;
   const name=t.dataset.f?({topic:'topic',source:'source link',visualCopy:'copy on the visual',caption:'caption',platform:'platform',postType:'type of post'}[t.dataset.f]||t.dataset.f):t.matches('[data-sc]')?'copy on slide '+(+t.dataset.sc+1):'caption version';log('edit',p,{field:name})});
 $('slides').addEventListener('change',e=>{const t=e.target;const el=t.closest('.slide');if(!el||ro)return;const id=el.dataset.id;const p=posts.get(id);
@@ -807,6 +880,11 @@ $('slides').addEventListener('change',e=>{const t=e.target;const el=t.closest('.
 const delArm={};
 function arm(t,label,armed){if(t.dataset.arm==='1')return true;t.dataset.arm='1';const old=t.textContent;t.textContent=armed;t.classList.add('warn');setTimeout(()=>{t.dataset.arm='';t.textContent=label||old;t.classList.remove('warn')},3000);return false}
 $('slides').addEventListener('click',e=>{const t=e.target;const el=t.closest('.slide');if(!el)return;const id=el.dataset.id;const p=posts.get(id);if(!p)return;
+  const mk=t.closest('.rbox mark.cmt');if(mk)flashThread(el,mk.dataset.c);
+  const rbx=t.closest('.rbox');if(rbx){if(!ro&&!t.closest('a'))activateRich(rbx,e);return}
+  const cpt=t.closest('[data-cpt]');if(cpt){copyPlain(p,cpt.dataset.cpt,cpt);return}
+  const thr=t.closest('.cm .c[data-anchor]');if(thr&&!t.closest('button,textarea,form,a')){flashMark(el,thr.dataset.anchor);return}
+  if(t.closest('[data-pcancel]')){cancelRPending();return}
   if(ro&&!t.closest('[data-cmt],[data-brief]')&&!t.matches('img[data-i]'))return;
   const circ=t.closest('[data-slot]');if(circ)return openPeople(circ,id,circ.dataset.slot);
   if(t.closest('[data-st]'))return openStatus(t.closest('[data-st]'),id);
@@ -816,16 +894,17 @@ $('slides').addEventListener('click',e=>{const t=e.target;const el=t.closest('.s
   if(t.matches('img[data-i]'))return openLb(p.shots||[],+t.dataset.i);
   if(t.matches('[data-rm]')){if(!arm(t,'Remove','Click to remove'))return;const arr=[...(p.shots||[])];const [gone]=arr.splice(+t.dataset.rm,1);upd(id,{shots:arr});if(assets&&gone&&gone.id)assets.delete(gone.id).catch(()=>{});log('shots',p,{n:-1});return}
   const ab=t.closest('[data-aud]');if(ab){if((p.audience||'Global')!==ab.dataset.aud){upd(id,{audience:ab.dataset.aud});log('edit',p,{field:'audience ('+ab.dataset.aud+')'})}return}
-  const fb=t.closest('[data-fmt]');if(fb){const f=fb.dataset.fmt;if(f===fmtOf(p))return;const data={format:f};if(f==='carousel'&&!(p.slidesCopy&&p.slidesCopy.length))data.slidesCopy=[p.visualCopy||'',''];upd(id,data);return}
-  if(t.matches('[data-scadd]')){const arr=readSlides(el);arr.push('');el.querySelector('.vis .cs')._k=null;upd(id,{slidesCopy:arr,format:'carousel'});document.activeElement?.blur();clearTimeout(rT);renderAll();const ts=el.querySelectorAll('[data-sc]');ts[ts.length-1]?.focus();return}
-  if(t.matches('[data-scrm]')){if(!arm(t,'Remove','Click to remove'))return;const arr=readSlides(el);arr.splice(+t.dataset.scrm,1);el.querySelector('.vis .cs')._k=null;upd(id,{slidesCopy:arr});document.activeElement?.blur();clearTimeout(rT);renderAll();return}
-  if(t.matches('[data-addx]')){upd(id,{extra:[...(p.extra||[]),{label:'LinkedIn Caption',text:''}]});return}
-  if(t.matches('[data-xrm]')){const arr=[...(p.extra||[])];arr.splice(+t.dataset.xrm,1);upd(id,{extra:arr});return}
+  const fb=t.closest('[data-fmt]');if(fb){const f=fb.dataset.fmt;if(f===fmtOf(p))return;const data={format:f};if(f==='carousel'&&!(p.slidesCopy&&p.slidesCopy.length)){data.slidesCopy=[p.visualCopy||'',''];data.slidesHtml=[p.visualCopyHtml||null,null]}deactivateRich();upd(id,data);return}
+  if(t.matches('[data-scadd]')){const a=slideArrays(p);a.texts.push('');a.htmls.push(null);el.querySelector('.vis .cs')._k=null;upd(id,{slidesCopy:a.texts,slidesHtml:a.htmls.map(x=>x??null),format:'carousel'});clearTimeout(rT);renderAll();const bs=el.querySelectorAll('.vis .cs .rbox');if(bs.length)activateRich(bs[bs.length-1]);return}
+  if(t.matches('[data-scrm]')){if(!arm(t,'Remove','Click to remove'))return;deactivateRich();const a=slideArrays(p);a.texts.splice(+t.dataset.scrm,1);a.htmls.splice(+t.dataset.scrm,1);el.querySelector('.vis .cs')._k=null;upd(id,{slidesCopy:a.texts,slidesHtml:a.htmls.map(x=>x??null)});clearTimeout(rT);renderAll();return}
+  if(t.matches('[data-addx]')){deactivateRich();upd(id,{extra:[...(p.extra||[]),{label:'LinkedIn Caption',text:'',html:''}]});return}
+  if(t.matches('[data-xrm]')){deactivateRich();el.querySelector('.extra')._k=null;const arr=[...(p.extra||[])];arr.splice(+t.dataset.xrm,1);upd(id,{extra:arr});return}
   const rl=t.closest('[data-reply]');if(rl){const f=rl.nextElementSibling;f.classList.toggle('hide');if(!f.classList.contains('hide'))f.querySelector('textarea').focus();return}
   const dn=t.closest('[data-done]');if(dn){toggleComment(dn.dataset.done,'done');return}
   const sn=t.closest('[data-seen]');if(sn){toggleComment(sn.dataset.seen,'seen');return}
   if(t.matches('[data-del]')){if(!arm(t,'Delete content','Click again to delete'))return;db.doc('posts/'+id).delete().then(()=>log('deleted',p)).catch(er=>toast('Could not delete: '+(er.message||er.code)))}});
-$('slides').addEventListener('submit',e=>{e.preventDefault();const f=e.target;const el=f.closest('.slide');const ta=f.querySelector('textarea');const text=ta.value.trim();if(!text||!db)return;const p=posts.get(el.dataset.id);
+$('slides').addEventListener('submit',e=>{e.preventDefault();const f=e.target;const el=f.closest('.slide');
+  if(f.matches('.pcomp')){const text=f.querySelector('textarea').value.trim();if(!text||!rPending)return;const rp=rPending;sendComment(rp.postId,text,{anchor:rp.id,quote:rp.quote}).then(()=>{rPending=null;f.remove();paintMarks()}).catch(er=>toast('Could not send: '+(er.message||er.code)));return}const ta=f.querySelector('textarea');const text=ta.value.trim();if(!text||!db)return;const p=posts.get(el.dataset.id);
   const replyTo=f.dataset.rto||null;
   sendComment(p.id,text,replyTo?{replyTo}:{}).then(()=>{ta.value='';if(replyTo)f.classList.add('hide')}).catch(er=>toast('Could not send: '+(er.message||er.code)))});
 $('slides').addEventListener('dragover',e=>{const v=e.target.closest('.vis');if(v&&assets&&e.dataTransfer.types.includes('Files')){e.preventDefault();v.classList.add('over')}});
@@ -921,10 +1000,36 @@ function setView(){sEdit=null;view=(location.hash||'#calendar').slice(1);if(!VIE
   document.querySelectorAll('.nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===view));
   if(view==='activity')markSeen();scrollTo(0,0);renderAll()}
 addEventListener('hashchange',setView);
-function shiftMonth(d){sEdit=null;actDay='';const [y,m]=month.split('-').map(Number);const x=new Date(y,m-1+d,1);month=x.getFullYear()+'-'+pad(x.getMonth()+1);ls.set('cb.month',month);lastOrder=null;renderAll()}
+function shiftMonth(d){sEdit=null;folderEdit=null;actDay='';const [y,m]=month.split('-').map(Number);const x=new Date(y,m-1+d,1);month=x.getFullYear()+'-'+pad(x.getMonth()+1);ls.set('cb.month',month);lastOrder=null;renderAll()}
 $('prevM').onclick=()=>shiftMonth(-1);$('nextM').onclick=()=>shiftMonth(1);
-let rT;function renderAll(){renderHead();renderCal();renderSlides();renderTodo();renderAct();renderSummary();renderMail()}
+let rT;function renderAll(){paintMarks();renderHead();renderCal();renderSlides();renderTodo();renderAct();renderSummary();renderMail()}
 
+// ---- SharePoint folder link per month (exported visuals)
+const FICON='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
+const PENCIL='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg>';
+let folderEdit=null;
+const folderKey=kind=>`folder-${kind}:${brand}:${month}`;
+function folderName(u){try{const x=new URL(u);let path=x.searchParams.get('id')||x.searchParams.get('RootFolder')||decodeURIComponent(x.pathname);
+  const segs=path.split('/').filter(Boolean).filter(t=>!/\.aspx$/i.test(t)&&t!=='Forms');let name=segs[segs.length-1]||'';
+  if(/^:[a-z]:$/i.test(segs[0]||'')||!name||/^[A-Za-z0-9_-]{25,}$/.test(name))return 'Open folder';return name}catch{return 'Open folder'}}
+function renderFolder(box){if(!box)return;const kind=box.dataset.fkind;const key=folderKey(kind);const d=summaries.get(key)||{};const url=d.url||'';
+  const editing=folderEdit===key;const ml=MON[+month.slice(5)-1]+' '+month.slice(0,4);const rk=key+'|'+url+'|'+editing+'|'+ro;
+  if(box._k===rk||(editing&&box.querySelector('form')?.contains(document.activeElement)))return;box._k=rk;
+  const lab=`<span class="fico">${FICON}</span><span class="flab">${kind==='mail'?'Email visuals folder':'Exported visuals folder'}<small>SharePoint · ${esc(ml)}</small></span>`;
+  if(editing){box.innerHTML=lab+`<form data-fform><input name="url" value="${esc(url)}" placeholder="Paste the SharePoint folder link for ${esc(ml)}" aria-label="SharePoint folder link"><button class="btn sm dark">Save</button><button type="button" class="btn sm" data-fcancel>Cancel</button>${url?'<button type="button" class="del" data-fremove>Remove</button>':''}</form>`;const i=box.querySelector('input');i.focus();i.select();return}
+  box.innerHTML=lab+(url?`<a class="flink" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-tip="Open in SharePoint: ${esc(url)}">${FICON}<span>${esc(folderName(url))}</span>${I.ext}</a><button type="button" class="fedit" data-fedit data-tip="Edit the folder link" aria-label="Edit the folder link">${PENCIL}</button>${d.by?`<span class="fby">Added by ${esc(d.by)}</span>`:''}`
+    :(ro?'<span class="fnone">No folder link yet</span>':`<button type="button" class="fadd" data-fedit>+ Add the SharePoint folder link</button>`))}
+async function saveFolder(box,url){const kind=box.dataset.fkind;const key=folderKey(kind);url=(url||'').trim();
+  if(url&&!/^https:\/\/\S+$/i.test(url)){toast('Paste a full link starting with https://');return}
+  const prev=summaries.get(key);summaries.set(key,{url,by:me});folderEdit=null;box._k=null;renderFolder(box);
+  try{await API('PUT','/api/folders/'+encodeURIComponent(key),{url});log('edit',{id:'',topic:(kind==='mail'?'Email':'Exported')+' visuals folder · '+MON[+month.slice(5)-1],date:month+'-01',brand},{field:url?'SharePoint folder link':'SharePoint folder link (removed)'})}
+  catch(er){if(prev)summaries.set(key,prev);else summaries.delete(key);box._k=null;renderFolder(box);toast('Could not save: '+er.message)}}
+for(const id of['folderBar','mfolderBar']){const box=$(id);
+  box.addEventListener('click',e=>{if(ro)return;if(e.target.closest('[data-fedit]')){folderEdit=folderKey(box.dataset.fkind);box._k=null;renderFolder(box)}
+    else if(e.target.closest('[data-fcancel]')){folderEdit=null;box._k=null;renderFolder(box)}
+    else if(e.target.closest('[data-fremove]')){if(arm(e.target.closest('[data-fremove]'),'Remove','Click again to remove'))saveFolder(box,'')}});
+  box.addEventListener('submit',e=>{e.preventDefault();saveFolder(box,new FormData(e.target).get('url'))});
+  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&folderEdit){folderEdit=null;box._k=null;renderFolder(box)}})}
 // ---- source links + Copy Brief
 const srcUrls=t=>[...new Set((t||'').match(/https?:\/\/[^\s<>"']+/g)||[])].slice(0,6);
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
@@ -934,7 +1039,7 @@ async function briefFonts(){if(briefFontCSS)return briefFontCSS;const parts=awai
   const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});return `@font-face{font-family:'BriefInter';font-style:normal;font-weight:${w};src:url(${d}) format('woff2')}`}));
   briefFontCSS=parts.join('');const st=document.createElement('style');st.textContent=briefFontCSS;document.head.append(st);await document.fonts.load("700 14px BriefInter").catch(()=>{});return briefFontCSS}
 function briefDate(ymd){if(!ymd)return'No date';const d=parse(ymd);return `${WDL[(d.getDay()+6)%7].slice(0,3)}, ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`}
-function briefHTML(p,no){const s=stOf(p);const f=fmtOf(p);const slides=f==='carousel'?(p.slidesCopy||[]):[p.visualCopy||''];const shots=p.shots||[];
+function briefHTML(p,no){const s=stOf(p);const f=fmtOf(p);const slides=f==='carousel'?(p.slidesCopy||[]).map((_,i)=>rHtml(p,'sc:'+i)):[rHtml(p,'visualCopy')];const shots=p.shots||[];
   const person=(n,role)=>{const x=PEOPLE[n];return n?`<span><i style="background:${x?x.c:'#888'}">${esc(x?x.code:n.slice(0,3).toUpperCase())}</i>${role}: ${esc(n)}</span>`:''};
   const urls=srcUrls(p.source);const extra=(p.extra||[]).filter(x=>(x.text||'').trim());
   return `<div class="bf-top"><span>${esc(BRANDS[brandOf(p)].name)} · Content brief</span><span>${esc(no||'')}</span></div>
@@ -943,8 +1048,8 @@ function briefHTML(p,no){const s=stOf(p);const f=fmtOf(p);const slides=f==='caro
    <div class="bf-st"><span class="bf-status"><i style="background:${s.c}"></i>${esc(s.k||'No status')}</span>${person(p.copy,'Copy')}${person(p.visual,'Visual')}</div>
    <div class="bf-cols"><div class="bf-col"><div class="bf-lab">Visual</div>${shots.length?`<div class="bf-shots${shots.length===1?' one':''}">${shots.map(x=>`<img src="${esc(srcOf(x))}" alt="">`).join('')}</div>`:'<div class="bf-none">No visual yet</div>'}
      ${urls.length?`<div class="bf-lab">Source</div><div class="bf-src">${urls.map(esc).join('<br>')}</div>`:''}
-     <div class="bf-vc"><div class="bf-lab">Copy on the visual</div>${slides.some(x=>(x||'').trim())?slides.map((x,i)=>`<div class="bf-sl">${f==='carousel'?`<b>Slide ${i+1}</b>`:''}<p>${esc(x||'—')}</p></div>`).join(''):'<div class="bf-sl"><p>Not written yet</p></div>'}</div></div>
-    <div class="bf-col"><div class="bf-lab">Caption</div><div class="bf-cap">${esc(p.caption||'Not written yet')}</div>${extra.map(x=>`<div class="bf-lab">${esc(x.label||'Caption version')}</div><div class="bf-cap">${esc(x.text)}</div>`).join('')}</div></div>`}
+     <div class="bf-vc"><div class="bf-lab">Copy on the visual</div>${slides.some(x=>htmlToPlain(x).trim())?slides.map((x,i)=>`<div class="bf-sl">${f==='carousel'?`<b>Slide ${i+1}</b>`:''}<div class="bf-rich">${x||'<p>—</p>'}</div></div>`).join(''):'<div class="bf-sl"><p>Not written yet</p></div>'}</div></div>
+    <div class="bf-col"><div class="bf-lab">Caption</div><div class="bf-cap bf-rich">${rHtml(p,'caption')||'<p>Not written yet</p>'}</div>${(p.extra||[]).map((x,i)=>(x.text||'').trim()?`<div class="bf-lab">${esc(x.label||'Caption version')}</div><div class="bf-cap bf-rich">${rHtml(p,'xt:'+i)}</div>`:'').join('')}</div></div>`}
 async function makeBrief(p,no){await loadBriefLib();const fontEmbedCSS=await briefFonts();const box=document.createElement('div');box.className='brief';box.innerHTML=briefHTML(p,no);document.body.append(box);
   try{await Promise.all([...box.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
     return await BriefImage.toBlob(box,{pixelRatio:2,backgroundColor:'#ffffff',fontEmbedCSS,cacheBust:false,style:{left:'0',position:'static'}})}finally{box.remove()}}
@@ -1171,8 +1276,7 @@ function anchorOrder(){const order=[];if(!ed)return order;ed.state.doc.descendan
 function renderMailComments(p){const side=$('mside');if(!side)return;const cl=comments.get(p.id)||[];const tops=cl.filter(c=>!c.replyTo||!cl.some(x=>x.id===c.replyTo));
   const order=anchorOrder();
   const pinned=tops.filter(c=>c.anchor&&order.includes(c.anchor)).sort((a,b)=>order.indexOf(a.anchor)-order.indexOf(b.anchor)),loose=tops.filter(c=>!pinned.includes(c));
-  let css='';for(const c of tops)if(c.anchor)css+=`#ted mark.cmt[data-c="${c.anchor}"]{background:${c.done?'transparent':c.seen?'#e6e1ff':'#ffefb0'}}`;
-  let st=$('cmtStyle');if(!st){st=document.createElement('style');st.id='cmtStyle';document.head.append(st)}if(st.textContent!==css)st.textContent=css;
+  paintMarks();
   const key=cl.map(c=>c.id+(c.done?1:0)+(c.seen?1:0)).join()+'|'+order.join()+'|'+(pendingAnchor?pendingAnchor.id:'')+'|'+p.id;
   if(side._k===key||side.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;side._k=key;
   const open=tops.filter(c=>!c.done).length;
@@ -1264,6 +1368,104 @@ $('mmain').addEventListener('submit',e=>{const f=e.target;if(!f.closest('.mside'
   sendComment(p.id,text,extra).then(()=>{ta.value='';if(f.matches('[data-compose]'))pendingAnchor=null;$('mside')._k=null;renderMailComments(p)}).catch(er=>toast('Could not send: '+(er.message||er.code)))});
 addEventListener('beforeunload',()=>{if(mSaveT){clearTimeout(mSaveT);saveMailBody()}});
 
+// ---- rich text boxes in content cards (caption, copy on the visual, slides, caption versions)
+const RICH_OK={P:1,BR:1,STRONG:1,B:1,EM:1,I:1,U:1,S:1,STRIKE:1,DEL:1,MARK:1,SPAN:1,UL:1,OL:1,LI:1,A:1,H1:1,H2:1,H3:1,H4:1,SUP:1,SUB:1,BLOCKQUOTE:1,CODE:1};
+const RICH_DROP={SCRIPT:1,STYLE:1,IFRAME:1,OBJECT:1,EMBED:1,LINK:1,META:1,svg:1,SVG:1,IMG:1,VIDEO:1,AUDIO:1,FORM:1,INPUT:1,TEXTAREA:1,BUTTON:1,SELECT:1,TEMPLATE:1};
+const RICH_CSS=['color','background-color','font-size','font-family','text-align','margin-left','line-height'];
+function safeHTML(html){if(!html)return'';const d=new DOMParser().parseFromString('<div>'+html+'</div>','text/html');const root=d.body.firstElementChild;
+  const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===3)continue;if(c.nodeType!==1){c.remove();continue}
+    if(RICH_DROP[c.tagName]){c.remove();continue}walk(c);
+    if(!RICH_OK[c.tagName]){c.replaceWith(...c.childNodes);continue}
+    const keep={};if(c.tagName==='A'){const h=c.getAttribute('href')||'';if(/^(https?:|mailto:)/i.test(h))keep.href=h;keep.target='_blank';keep.rel='noopener noreferrer'}
+    if(c.tagName==='MARK'&&c.hasAttribute('data-c')){keep['data-c']=c.getAttribute('data-c').slice(0,40);keep.class='cmt'}
+    const st=RICH_CSS.map(k=>{const v=c.style.getPropertyValue(k);return v&&!/url\(|expression/i.test(v)?k+':'+v:''}).filter(Boolean).join(';');if(st)keep.style=st;
+    for(const a of [...c.attributes])c.removeAttribute(a.name);for(const k in keep)c.setAttribute(k,keep[k])}};
+  walk(root);return root.innerHTML}
+const plainToHtml=t=>t?String(t).split('\n').map(l=>l?`<p>${esc(l)}</p>`:'<p></p>').join(''):'';
+function htmlToPlain(html){const d=new DOMParser().parseFromString('<div>'+(html||'')+'</div>','text/html');const out=[];
+  const inline=n=>[...n.childNodes].map(c=>c.nodeType===3?c.textContent:c.nodeType!==1?'':c.tagName==='BR'?'\n':['UL','OL'].includes(c.tagName)?'':inline(c)).join('');
+  const block=(n,depth)=>{for(const c of n.childNodes){if(c.nodeType===3){if(c.textContent.trim())out.push(c.textContent);continue}if(c.nodeType!==1)continue;
+    if(c.tagName==='UL'||c.tagName==='OL'){let i=1;for(const li of c.children){if(li.tagName!=='LI')continue;const own=[...li.childNodes].filter(x=>!(x.nodeType===1&&['UL','OL'].includes(x.tagName)));
+      out.push('  '.repeat(depth)+(c.tagName==='OL'?(i++)+'. ':'• ')+own.map(x=>x.nodeType===3?x.textContent:x.nodeType===1?inline(x):'').join(' ').replace(/\s*\n\s*/g,' ').trim());
+      [...li.children].filter(x=>['UL','OL'].includes(x.tagName)).forEach(x=>block({childNodes:[x]},depth+1))}}
+    else if(['P','H1','H2','H3','H4','BLOCKQUOTE','DIV'].includes(c.tagName)){if(c.querySelector('p,ul,ol'))block(c,depth);else out.push(inline(c))}else out.push(inline(c))}};
+  block(d.body.firstElementChild,0);return out.join('\n')}
+const RK_NAME=k=>k==='caption'?'caption':k==='visualCopy'?'copy on the visual':k.startsWith('sc:')?'copy on slide '+(+k.slice(3)+1):'caption version';
+function slideArrays(p){const has=p.slidesCopy&&p.slidesCopy.length;return{texts:has?[...p.slidesCopy]:[p.visualCopy||''],htmls:has?[...(p.slidesHtml||[])]:[p.visualCopyHtml||null]}}
+function rGet(p,k){if(k==='caption')return[p.captionHtml,p.caption];if(k==='visualCopy')return[p.visualCopyHtml,p.visualCopy];
+  if(k.startsWith('sc:')){const i=+k.slice(3);const a=slideArrays(p);return[a.htmls[i],a.texts[i]]}
+  if(k.startsWith('xt:')){const x=(p.extra||[])[+k.slice(3)]||{};return[x.html,x.text]}return['','']}
+const rHtml=(p,k)=>{const [h,t]=rGet(p,k);return h?safeHTML(h):plainToHtml(t||'')};
+function rSave(id,k,html,text){const p=posts.get(id);if(!p||ro)return;let data;
+  if(k==='caption')data={caption:text,captionHtml:html};else if(k==='visualCopy')data={visualCopy:text,visualCopyHtml:html};
+  else if(k.startsWith('sc:')){const i=+k.slice(3);const a=slideArrays(p);a.texts[i]=text;a.htmls[i]=html;for(let j=0;j<a.texts.length;j++)if(a.htmls[j]===undefined)a.htmls[j]=null;data={slidesCopy:a.texts,slidesHtml:a.htmls}}
+  else if(k.startsWith('xt:')){const i=+k.slice(3);const ex=(p.extra||[]).map(x=>Object.assign({},x));if(!ex[i])return;ex[i].text=text;ex[i].html=html;data={extra:ex}}
+  if(data)return upd(id,data)}
+// paint every static box in a card (the active editor is left alone)
+function paintRich(el,p){el.querySelectorAll('.rbox').forEach(b=>{if(b.classList.contains('on'))return;const h=rHtml(p,b.dataset.rk);if(b._k===h)return;b._k=h;b.innerHTML=h;b.classList.toggle('empty',!h||!htmlToPlain(h).trim())})}
+// one active editor at a time
+let red=null,redBox=null,redPost=null,redStart='',redT=null,rPending=null;
+const rtb=document.createElement('div');rtb.id='rtb';rtb.className='rtb';
+const rb=(cmd,tip,inner,cls='')=>`<button type="button" class="tb ${cls}" data-rcmd="${cmd}" data-tip="${esc(tip)}" aria-label="${esc(tip.replace(/ \(.*\)$/,''))}">${inner}</button>`;
+rtb.innerHTML=`${rb('undo','Undo (Ctrl+Z)',SV(IC.undo))}${rb('redo','Redo (Ctrl+Y)',SV(IC.redo))}<span class="sep"></span>
+  <select data-rsel="size" data-tip="Text size" aria-label="Text size"><option value="">Normal</option><option value="12px">Small</option><option value="17px">Large</option><option value="21px">Larger</option><option value="26px">Huge</option></select><span class="sep"></span>
+  ${rb('bold','Bold (Ctrl+B)',SV(IC.bold))}${rb('italic','Italic (Ctrl+I)',SV(IC.italic))}${rb('underline','Underline (Ctrl+U)',SV(IC.underline))}${rb('strike','Strikethrough',SV(IC.strike))}
+  <span class="split">${rb('color','Font color','<span class="cbar"><span class="tt" style="font-size:15px">A</span><i class="rcC"></i></span>')}${rb('colorMenu','More font colors',SV(IC.caret),'caret')}</span>
+  <span class="split">${rb('bg','Text highlight color','<span class="cbar">'+SV(IC.hl)+'<i class="rcB"></i></span>')}${rb('bgMenu','More highlight colors',SV(IC.caret),'caret')}</span>${rb('clear','Clear formatting',SV(IC.clear))}<span class="sep"></span>
+  ${rb('ul','Bullets',SV(IC.ul))}${rb('ol','Numbering',SV(IC.ol))}${rb('outdent','Decrease indent',SV(IC.outdent))}${rb('indent','Increase indent',SV(IC.indent))}${rb('link','Link (Ctrl+K)',SV(IC.link))}<span class="sep"></span>
+  ${rb('comment','Comment on the selected words',SV(IC.cmt)+'<span>Comment</span>','wide')}`;
+const RMARKS=['bold','italic','underline','strike','superscript','subscript','textStyle','code'];
+const rInList=()=>red.isActive('bulletList')||red.isActive('orderedList');
+const RCMD={undo:c=>c.undo(),redo:c=>c.redo(),bold:c=>c.toggleBold(),italic:c=>c.toggleItalic(),underline:c=>c.toggleUnderline(),strike:c=>c.toggleStrike(),
+  ul:c=>c.toggleBulletList(),ol:c=>c.toggleOrderedList(),indent:c=>rInList()?c.sinkListItem('listItem'):c.indent(),outdent:c=>rInList()?c.liftListItem('listItem'):c.outdent(),
+  clear:c=>{RMARKS.forEach(m=>c.unsetMark(m,{extendEmptyMarkRange:true}));return c},color:c=>c.setColor(lastColor),bg:c=>c.setBackgroundColor(lastBg)};
+const rrun=f=>{if(!red)return;f(red.chain().focus()).run()};
+function rSync(){if(!red)return;const act={bold:'bold',italic:'italic',underline:'underline',strike:'strike',ul:'bulletList',ol:'orderedList',link:'link'};
+  rtb.querySelectorAll('[data-rcmd]').forEach(b=>{const k=b.dataset.rcmd;if(act[k])b.setAttribute('aria-pressed',red.isActive(act[k]));if(k==='undo')b.disabled=!red.can().undo();if(k==='redo')b.disabled=!red.can().redo()});
+  const fs=red.getAttributes('textStyle').fontSize||'';const sel=rtb.querySelector('[data-rsel=size]');if(![...sel.options].some(o=>o.value===fs))sel.add(new Option(fs,fs));sel.value=fs;
+  rtb.querySelector('.rcC').style.background=lastColor;rtb.querySelector('.rcB').style.background=lastBg}
+function richFlush(){clearTimeout(redT);redT=null;if(!red||!redPost)return;const html=red.getHTML();const h0=redBox._saved;if(html===h0)return;redBox._saved=html;
+  const text=htmlToPlain(html);rSave(redPost,redBox.dataset.rk,html,text)}
+function activateRich(box,ev){if(ro||!window.MailEditor)return;if(redBox===box)return;deactivateRich();const el=box.closest('.slide');const p=posts.get(el.dataset.id);if(!p)return;
+  const html=rHtml(p,box.dataset.rk);box.innerHTML='';box.classList.add('on');box.classList.remove('empty');redBox=box;redPost=p.id;
+  red=MailEditor.createMailEditor({element:box,content:html,editable:true,lite:true,placeholder:box.dataset.ph||'',onUpdate:()=>{clearTimeout(redT);redT=setTimeout(richFlush,800)},onSelection:()=>requestAnimationFrame(rSync)});
+  redStart=red.getHTML();box._saved=redStart;box.before(rtb);rtb.classList.remove('hide');
+  red.view.dom.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();rLink(rtb.querySelector('[data-rcmd=link]'))}if(e.key==='Escape')deactivateRich()});
+  let pos=null;if(ev){const at=red.view.posAtCoords({left:ev.clientX,top:ev.clientY});if(at)pos=at.pos}
+  if(pos!=null)red.chain().focus().setTextSelection(pos).run();else red.commands.focus('end');rSync()}
+function deactivateRich(){if(!red)return;richFlush();const p=posts.get(redPost);const changed=red.getHTML()!==redStart;const box=redBox;
+  red.destroy();red=null;redBox=null;rtb.remove();box.classList.remove('on');box._k=null;if(p){if(changed)log('edit',p,{field:RK_NAME(box.dataset.rk)});paintRich(box.closest('.slide'),posts.get(p.id)||p)}redPost=null}
+document.addEventListener('mousedown',e=>{if(red&&!e.target.closest('.rbox.on,#rtb,#cpop,#fpop,#pop,#tip'))deactivateRich()});
+rtb.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+rtb.addEventListener('change',e=>{const s=e.target.closest('[data-rsel]');if(!s||!red)return;const v=s.value;rrun(c=>v?c.setFontSize(v):c.unsetFontSize())});
+rtb.addEventListener('click',e=>{const b=e.target.closest('[data-rcmd]');if(!b||!red)return;const k=b.dataset.rcmd;
+  if(RCMD[k])return rrun(RCMD[k]);
+  if(k==='colorMenu')return openColors(b,'Font color','Automatic (black)',c=>{if(c){lastColor=c;rrun(x=>x.setColor(c))}else rrun(x=>x.unsetColor())});
+  if(k==='bgMenu')return openColors(b,'Highlight color','No highlight',c=>{if(c){lastBg=c;rrun(x=>x.setBackgroundColor(c))}else rrun(x=>x.unsetBackgroundColor())});
+  if(k==='link')return rLink(b);
+  if(k==='comment')return rComment()});
+function rLink(btn){if(!red)return;const a=red.getAttributes('link');const {empty}=red.state.selection;
+  openForm(btn,`<form><label>Address<input name="href" value="${esc(a.href||'')}" placeholder="https://… or name@company.com"></label>${empty&&!a.href?'<label>Text to show<input name="text" placeholder="Read the article"></label>':''}<div class="fr">${a.href?'<button type="button" class="btn sm" data-unlink>Remove link</button>':''}<button class="btn sm dark">Apply</button></div></form>`,
+    fd=>{const href=normUrl(fd.get('href'));closeForm();if(!href)return;if(empty&&!a.href){const text=(fd.get('text')||'').trim()||href;rrun(c=>c.insertContent({type:'text',text,marks:[{type:'link',attrs:{href}}]}))}else rrun(c=>c.extendMarkRange('link').setLink({href}))},
+    e=>{if(e.target.closest('[data-unlink]')){closeForm();rrun(c=>c.extendMarkRange('link').unsetLink())}})}
+// comments pinned to words in a content card
+function rComment(){if(!red)return;const {from,to,empty}=red.state.selection;if(empty){toast('Select the words you want to comment on first.');return}
+  if(rPending)cancelRPending();const id='a'+Math.random().toString(36).slice(2,10);const quote=red.state.doc.textBetween(from,to,' ').trim().slice(0,300);
+  red.chain().focus().setMark('comment',{id}).run();richFlush();const el=redBox.closest('.slide');rPending={postId:el.dataset.id,id,key:redBox.dataset.rk,quote};paintMarks();
+  const cm=el.querySelector('.cm');cm.classList.remove('hide');el.querySelector('[data-cmt]').setAttribute('aria-expanded','true');showRCompose(el);deactivateRich()}
+function showRCompose(el){el.querySelectorAll('.pcomp').forEach(x=>x.remove());if(!rPending||el.dataset.id!==rPending.postId)return;const f=document.createElement('form');f.className='pcomp';
+  f.innerHTML=`<blockquote>${esc(rPending.quote)}</blockquote><textarea placeholder="Comment on these words. Type @ to mention someone" aria-label="Comment on the selected words"></textarea><div class="fr"><button type="button" class="btn sm" data-pcancel>Cancel</button><button class="btn sm dark">Comment</button></div>`;
+  el.querySelector('.cm').prepend(f);f.scrollIntoView({behavior:'smooth',block:'nearest'});f.querySelector('textarea').focus()}
+function unmarkHtml(html,id){const d=new DOMParser().parseFromString('<div>'+(html||'')+'</div>','text/html');d.querySelectorAll(`mark.cmt[data-c="${CSS.escape(id)}"]`).forEach(m=>m.replaceWith(...m.childNodes));return d.body.firstElementChild.innerHTML}
+function cancelRPending(){if(!rPending)return;const {postId,id,key}=rPending;rPending=null;const p=posts.get(postId);
+  if(p){const [h,t]=rGet(p,key);if(h&&h.includes(id))rSave(postId,key,unmarkHtml(h,id),t||'')}document.querySelectorAll('.pcomp').forEach(x=>x.remove());paintMarks()}
+// colour every pinned highlight by its comment's state (open = yellow, seen = lavender, done = none)
+function paintMarks(){let css='';for(const l of comments.values())for(const c of l)if(c.anchor&&!c.replyTo)css+=`#ted mark.cmt[data-c="${c.anchor}"],.rbox mark.cmt[data-c="${c.anchor}"]{background:${c.done?'transparent':c.seen?'#e6e1ff':'#ffefb0'};color:inherit}`;
+  if(rPending)css+=`.rbox mark.cmt[data-c="${rPending.id}"]{background:#ffefb0}`;let st=$('cmtStyle');if(!st){st=document.createElement('style');st.id='cmtStyle';document.head.append(st)}if(st.textContent!==css)st.textContent=css}
+function flashThread(el,anchor){const cm=el.querySelector('.cm');cm.classList.remove('hide');el.querySelector('[data-cmt]').setAttribute('aria-expanded','true');
+  const th=cm.querySelector(`[data-anchor="${CSS.escape(anchor)}"]`);if(th){th.scrollIntoView({behavior:'smooth',block:'nearest'});th.classList.remove('flash');void th.offsetWidth;th.classList.add('flash')}}
+function flashMark(el,anchor){const m=el.querySelector(`.rbox mark.cmt[data-c="${CSS.escape(anchor)}"]`);if(!m){toast('The words this comment was on have been removed.');return}m.scrollIntoView({behavior:'smooth',block:'center'});m.classList.remove('flash');void m.offsetWidth;m.classList.add('flash')}
+async function copyPlain(p,k,btn){const [h,t]=rGet(p,k);const text=h?htmlToPlain(h):(t||'');try{await navigator.clipboard.writeText(text);btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy text',1200)}catch{toast('Copy didn\u2019t work in this browser.')}}
 // ---- summary ----
 const PILLARS=['Product','Fact','Poll','UGC','Event','Award'];
 const FORMATS=['Video','Carousel','Single Image','Event: Pictures','Polling'];

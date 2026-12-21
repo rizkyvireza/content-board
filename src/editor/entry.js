@@ -161,9 +161,10 @@ const MailTable = Table.extend({
   },
 });
 
-function createMailEditor({ element, content, editable = true, placeholder = 'Write the email here…', onUpdate, onSelection, onCommentClick }) {
+function createMailEditor({ element, content, editable = true, placeholder = 'Write the email here…', onUpdate, onSelection, onCommentClick, lite = false }) {
   const editor = new Editor({
     element, editable, content,
+    editorProps: lite ? { transformPastedHTML: h => h.replace(/<img[^>]*>/gi, '').replace(/<\/?(table|tbody|thead|tr|colgroup|col)[^>]*>/gi, '').replace(/<(td|th)[^>]*>/gi, '<p>').replace(/<\/(td|th)>/gi, '</p>') } : {},
     extensions: [
       StarterKit.configure({ link: { openOnClick: false, autolink: true, HTMLAttributes: { target: '_blank', rel: 'noopener' } }, heading: { levels: [1, 2, 3, 4] } }),
       TextStyle, Color, BackgroundColor, FontFamily, FontSize,

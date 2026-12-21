@@ -103,7 +103,7 @@ async function readJson(req) {
 const rowOut = r => Object.assign(JSON.parse(r.data), { id: r.id, updatedAt: r.updated_at }, r.deleted ? { deleted: true } : {});
 
 // Fields a client may store on a post; anything else is dropped.
-const POST_FIELDS = ['kind', 'subject', 'preview', 'schedule', 'sends', 'body', 'brand', 'audience', 'topic', 'source', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'visualCopy', 'slidesCopy', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
+const POST_FIELDS = ['kind', 'subject', 'preview', 'schedule', 'sends', 'body', 'brand', 'audience', 'topic', 'source', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'captionHtml', 'visualCopy', 'visualCopyHtml', 'slidesCopy', 'slidesHtml', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
 function cleanPost(d) {
   const o = {};
   for (const k of POST_FIELDS) if (k in d) o[k] = d[k];
@@ -184,6 +184,16 @@ async function api(req, env, url, user) {
     if (text.length > 60000) return err('That summary is too long.');
     const t = now();
     await env.DB.prepare('INSERT INTO summaries (k, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at').bind(mm[1], text, t).run();
+    return json({ ok: true, updatedAt: t });
+  }
+
+  mm = (() => { try { return decodeURIComponent(path); } catch { return ''; } })().match(/^\/api\/folders\/(folder-(?:ep|mail):[a-z]{2,10}:\d{4}-\d{2})$/);
+  if (mm && m === 'PUT') {
+    const b = await readJson(req);
+    const url = String(b.url || '').trim();
+    if (url && (!/^https:\/\/\S+$/i.test(url) || url.length > 2000)) return err('Paste a full link starting with https://');
+    const t = now();
+    await env.DB.prepare('INSERT INTO summaries (k, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at').bind(mm[1], JSON.stringify({ url, by: user.name }), t).run();
     return json({ ok: true, updatedAt: t });
   }
 
