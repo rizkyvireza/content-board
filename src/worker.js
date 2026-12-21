@@ -5,6 +5,7 @@ import JAN2027 from './import-2027-01.json';
 import EMAIL2611 from './import-email-2026-11.json';
 
 // One-time imports: each runs once, the first time the server starts after it is added.
+const NOV26_SENDS = [{ date: '2026-11-25', time: '', tz: 'WIB' }, { date: '2026-11-26', time: '', tz: 'WIB' }];
 const IMPORTS = [['2027-01', JAN2027], ['email-2026-11', EMAIL2611]];
 const DAY = 86400000;
 const SESSION_DAYS = 30;
@@ -57,6 +58,13 @@ async function ensureSetup(env) {
       env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)').bind('import:' + key, String(now())),
     ]);
   }
+  const fix = await env.DB.prepare("SELECT v FROM meta WHERE k = 'fix:nov26-sends'").first();
+  if (!fix) {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE posts SET data = json_set(data, '$.sends', json(?)) WHERE id = 'nov26-email-itw' AND json_extract(data, '$.sends') IS NULL").bind(JSON.stringify(NOV26_SENDS)),
+      env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('fix:nov26-sends', ?)").bind(String(now())),
+    ]);
+  }
   ready = true;
 }
 
@@ -95,7 +103,7 @@ async function readJson(req) {
 const rowOut = r => Object.assign(JSON.parse(r.data), { id: r.id, updatedAt: r.updated_at }, r.deleted ? { deleted: true } : {});
 
 // Fields a client may store on a post; anything else is dropped.
-const POST_FIELDS = ['kind', 'subject', 'preview', 'schedule', 'body', 'brand', 'audience', 'topic', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'visualCopy', 'slidesCopy', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
+const POST_FIELDS = ['kind', 'subject', 'preview', 'schedule', 'sends', 'body', 'brand', 'audience', 'topic', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'visualCopy', 'slidesCopy', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
 function cleanPost(d) {
   const o = {};
   for (const k of POST_FIELDS) if (k in d) o[k] = d[k];

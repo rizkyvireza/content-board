@@ -1,0 +1,2 @@
+public/vendor/editor.js bundles Tiptap 3 (MIT, https://tiptap.dev) and ProseMirror (MIT, https://prosemirror.net).
+Source: src/editor/entry.js
