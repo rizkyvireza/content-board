@@ -213,6 +213,12 @@ textarea:focus,.topic:focus,.info input:focus,.k input:focus,.search:focus-withi
 .tick:hover{border-color:var(--acc);color:var(--acc)}
 .tick.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .cm form{display:flex;gap:8px;align-items:flex-end}
+.cm blockquote{margin:4px 0 2px;padding:2px 0 2px 10px;border-left:3px solid var(--line);color:var(--mute);font-size:12.5px;white-space:pre-wrap;max-height:4.6em;overflow:hidden}
+.cm .rep{margin-top:8px;padding:8px 10px;background:var(--card);border-radius:10px}
+.cm .rlink{border:0;background:none;color:var(--mute);font-size:12px;font-weight:600;padding:4px 0;margin-top:4px}
+.cm .rlink:hover{color:var(--ink)}
+.cm .rform{margin-top:6px}
+body.ro .rlink,body.ro .rform{display:none!important}
 .cm form textarea{min-height:42px}
 .sft{display:flex;justify-content:flex-end}
 .del{border:0;background:none;color:var(--mute);font-size:12px;padding:4px 8px;border-radius:6px}
@@ -513,9 +519,12 @@ function patchSlide(el,p,no){const s=stOf(p);
   const xk=JSON.stringify(p.extra||[]);const xe=el.querySelector('.extra');if(xe._k!==xk&&!xe.contains(document.activeElement)){xe._k=xk;
     xe.innerHTML=(p.extra||[]).map((x,i)=>`<div class="s"><div class="k"><input data-xl="${i}" aria-label="Caption version name"><button data-xrm="${i}">Remove</button></div><textarea data-xt="${i}"></textarea></div>`).join('');
     (p.extra||[]).forEach((x,i)=>{xe.querySelector(`[data-xl="${i}"]`).value=x.label||'';xe.querySelector(`[data-xt="${i}"]`).value=x.text||''})}
-  const cl=comments.get(p.id)||[];const open=cl.filter(c=>!c.done).length;el.querySelector('[data-cmt]').innerHTML=I.msg+(cl.length?(open?open+' open':'All done'):'Comment');
-  const list=el.querySelector('[data-clist]');const lk=cl.map(c=>c.id+(c.done?1:0)).join();if(list._k!==lk){list._k=lk;
-    list.innerHTML=cl.map(c=>`<div class="c${c.done?' done':''}"><button class="tick${c.done?' on':''}" data-done="${esc(c.id)}" aria-label="${c.done?'Mark as not done':'Mark as done'}" title="${c.done?'Mark as not done':'Mark as done'}">${CHECK}</button><div class="bd"><div class="hd"><b>${esc(c.by)}</b><time>${esc(stamp(c.at))}</time>${c.done?`<span class="dn2">Done by ${esc(c.doneBy||'someone')}, ${esc(stamp(c.doneAt||c.at))}</span>`:''}</div><p>${esc(c.text)}</p></div></div>`).join('')||'<p class="empty">No comments yet.</p>'}}
+  const cl=comments.get(p.id)||[];const tops=cl.filter(c=>!c.replyTo||!cl.some(x=>x.id===c.replyTo));const repsOf=id=>cl.filter(c=>c.replyTo===id);
+  const open=tops.filter(c=>!c.done).length;el.querySelector('[data-cmt]').innerHTML=I.msg+(tops.length?(open?open+' open':'All done'):'Comment');
+  const list=el.querySelector('[data-clist]');const lk=cl.map(c=>c.id+(c.done?1:0)).join();if(list._k!==lk&&!list.contains(document.activeElement)){list._k=lk;
+    list.innerHTML=tops.map(c=>`<div class="c${c.done?' done':''}"><button class="tick${c.done?' on':''}" data-done="${esc(c.id)}" aria-label="${c.done?'Mark as not done':'Mark as done'}" title="${c.done?'Mark as not done':'Mark as done'}">${CHECK}</button><div class="bd"><div class="hd"><b>${esc(c.by)}</b><time>${esc(stamp(c.at))}</time>${c.done?`<span class="dn2">Done by ${esc(c.doneBy||'someone')}, ${esc(stamp(c.doneAt||c.at))}</span>`:''}</div>${c.quote?`<blockquote>${esc(c.quote)}</blockquote>`:''}<p>${esc(c.text)}</p>
+      ${repsOf(c.id).map(r=>`<div class="rep"><div class="hd"><b>${esc(r.by)}</b><time>${esc(stamp(r.at))}</time></div><p>${esc(r.text)}</p></div>`).join('')}
+      <button class="rlink" data-reply="${esc(c.id)}">Reply</button><form class="rform hide" data-rto="${esc(c.id)}"><textarea placeholder="Write a reply" aria-label="Reply"></textarea><button class="btn sm dark">Reply</button></form></div></div>`).join('')||'<p class="empty">No comments yet.</p>'}}
 const srcOf=s=>typeof s==='string'?s:(s.url||('/_blob/'+s.id));
 let lastOrder=null,pendingRebuild=false;
 function renderSlides(){const box=$('slides');const list=monthPosts(month).filter(shown);const nums=numbers(month);
@@ -558,11 +567,13 @@ $('slides').addEventListener('click',e=>{const t=e.target;const el=t.closest('.s
   if(t.matches('[data-scrm]')){if(!arm(t,'Remove','Click to remove'))return;const arr=readSlides(el);arr.splice(+t.dataset.scrm,1);el.querySelector('.vis .cs')._k=null;upd(id,{slidesCopy:arr});return}
   if(t.matches('[data-addx]')){upd(id,{extra:[...(p.extra||[]),{label:'LinkedIn Caption',text:''}]});return}
   if(t.matches('[data-xrm]')){const arr=[...(p.extra||[])];arr.splice(+t.dataset.xrm,1);upd(id,{extra:arr});return}
+  const rl=t.closest('[data-reply]');if(rl){const f=rl.nextElementSibling;f.classList.toggle('hide');if(!f.classList.contains('hide'))f.querySelector('textarea').focus();return}
   const dn=t.closest('[data-done]');if(dn){const c=(comments.get(id)||[]).find(x=>x.id===dn.dataset.done);if(!c)return;const v=!c.done;
     db.doc('comments/'+c.id).update(v?{done:true,doneBy:by(),doneAt:Date.now()}:{done:false}).then(()=>v&&log('cdone',p,{text:c.text.slice(0,100)})).catch(er=>toast('Could not save: '+(er.message||er.code)));return}
   if(t.matches('[data-del]')){if(!arm(t,'Delete content','Click again to delete'))return;db.doc('posts/'+id).delete().then(()=>log('deleted',p)).catch(er=>toast('Could not delete: '+(er.message||er.code)))}});
 $('slides').addEventListener('submit',e=>{e.preventDefault();const f=e.target;const el=f.closest('.slide');const ta=f.querySelector('textarea');const text=ta.value.trim();if(!text||!db)return;const p=posts.get(el.dataset.id);
-  db.collection('comments').add({postId:p.id,text,by:by(),byUid:uid||'',at:Date.now(),done:false}).then(()=>{ta.value='';log('comment',p,{text:text.slice(0,140)})}).catch(er=>toast('Could not send: '+(er.message||er.code)))});
+  const replyTo=f.dataset.rto||null;
+  db.collection('comments').add({postId:p.id,text,replyTo}).then(()=>{ta.value='';if(replyTo)f.classList.add('hide');log('comment',p,{text:(replyTo?'(reply) ':'')+text.slice(0,140)})}).catch(er=>toast('Could not send: '+(er.message||er.code)))});
 $('slides').addEventListener('dragover',e=>{const v=e.target.closest('.vis');if(v&&assets&&e.dataTransfer.types.includes('Files')){e.preventDefault();v.classList.add('over')}});
 $('slides').addEventListener('dragleave',e=>e.target.closest?.('.vis')?.classList.remove('over'));
 $('slides').addEventListener('drop',e=>{const v=e.target.closest('.vis');if(!v||!e.dataTransfer.files.length)return;e.preventDefault();v.classList.remove('over');uploadShots(v.closest('.slide'),[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')))});
@@ -720,7 +731,7 @@ const db={
   collection(col){return{
     async add(d){
       if(col==='posts'){const r=await API('POST','/api/posts',d);posts.set(r.id,Object.assign({},d,{id:r.id,createdAt:Date.now()}));localAt[r.id]=Date.now();soon();return{id:r.id}}
-      if(col==='comments'){const c=await API('POST','/api/comments',{postId:d.postId,text:d.text});commentsById.set(c.id,c);regroup();soon();return{id:c.id}}
+      if(col==='comments'){const c=await API('POST','/api/comments',{postId:d.postId,text:d.text,replyTo:d.replyTo||undefined});commentsById.set(c.id,c);regroup();soon();return{id:c.id}}
       if(col==='activity'){await API('POST','/api/activity',d);return{}}}}}};
 const assets={async upload(blob){return API('POST','/api/images',blob,blob.type||'image/jpeg')},async delete(id){if(/^[a-f0-9]{24}$/.test(id))return API('DELETE','/api/images/'+id)}};
 

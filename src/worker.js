@@ -1,6 +1,10 @@
 // Content board: API, sign-in and file serving, running on Cloudflare Workers.
 // On first run it creates its own tables, the four team accounts and the December sample month.
 import SEED from './seed.json';
+import JAN2027 from './import-2027-01.json';
+
+// One-time imports: each runs once, the first time the server starts after it is added.
+const IMPORTS = [['2027-01', JAN2027]];
 const DAY = 86400000;
 const SESSION_DAYS = 30;
 const MAX_IMAGE = 1900000;
@@ -39,6 +43,15 @@ async function ensureSetup(env) {
       env.DB.prepare("INSERT OR IGNORE INTO users (name, role) VALUES ('Kiki', 'admin'), ('Nabila', 'member'), ('Nanda', 'member'), ('Rinesa', 'member')"),
       env.DB.prepare("INSERT OR IGNORE INTO posts (id, data, created_at, updated_at) SELECT json_extract(value, '$.id'), json_extract(value, '$.data'), json_extract(value, '$.createdAt'), json_extract(value, '$.createdAt') FROM json_each(?)").bind(JSON.stringify(SEED)),
       env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('seeded', ?)").bind(String(now())),
+    ]);
+  }
+  for (const [key, data] of IMPORTS) {
+    const done = await env.DB.prepare('SELECT v FROM meta WHERE k = ?').bind('import:' + key).first();
+    if (done) continue;
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO posts (id, data, created_at, updated_at) SELECT json_extract(value, '$.id'), json_extract(value, '$.data'), json_extract(value, '$.createdAt'), ? FROM json_each(?)").bind(now(), JSON.stringify(data.posts)),
+      env.DB.prepare("INSERT OR IGNORE INTO comments (id, post_id, data, updated_at) SELECT json_extract(value, '$.id'), json_extract(value, '$.postId'), json_extract(value, '$.data'), ? FROM json_each(?)").bind(now(), JSON.stringify(data.comments)),
+      env.DB.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)').bind('import:' + key, String(now())),
     ]);
   }
   ready = true;
@@ -158,6 +171,8 @@ async function api(req, env, url, user) {
     if (!text || !postId) return err('A comment needs text.');
     const id = randomId(10), t = now();
     const d = { postId, text, by: user.name, at: t, done: false };
+    const replyTo = String(b.replyTo || '');
+    if (/^[\w-]{1,80}$/.test(replyTo)) d.replyTo = replyTo;
     await env.DB.prepare('INSERT INTO comments (id, post_id, data, updated_at) VALUES (?, ?, ?, ?)').bind(id, postId, JSON.stringify(d), t).run();
     return json(Object.assign(d, { id, updatedAt: t }));
   }
