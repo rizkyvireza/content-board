@@ -446,6 +446,54 @@ body.ro .stlink{pointer-events:none}
 @media(max-width:900px){.pfields{padding:28px 22px 4px}#ted .ProseMirror{padding:20px 22px 48px}.paper hr.sep{margin:14px 22px 0}}
 </style>
 
+<style>
+.pill{height:32px;border:1px solid var(--line);background:var(--card);border-radius:99px;color:var(--ink);display:inline-flex;align-items:center;gap:7px;padding:0 13px;font:600 13px Inter,system-ui,sans-serif;white-space:nowrap}
+.pill:hover{background:var(--hover)}
+.pill svg{flex:none}
+.pill .n{background:#f08a24;color:#fff;border-radius:99px;font-size:11px;line-height:1;padding:3px 7px}
+.pill .n.ok{background:var(--acc)}
+.pill[aria-expanded=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.pill.busy{opacity:.6;pointer-events:none}
+.vcbox{background:light-dark(#eef5fd,rgba(66,133,244,.10));border:1px solid light-dark(#d3e3f7,rgba(66,133,244,.28));border-radius:14px;padding:8px 12px 12px;display:flex;flex-direction:column;gap:10px}
+.vcbox>.lab{color:light-dark(#2563b8,#8ab4f8)}
+.vcbox textarea{background:var(--card)}
+.vcbox .cs .s>div{color:light-dark(#2563b8,#8ab4f8)}
+.srcin{width:100%;height:38px;border:1px solid transparent;border-radius:10px;background:var(--panel);padding:0 12px;font-size:13.5px;color:var(--ink)}
+.srcin:focus{outline:0;background:var(--card);border-color:var(--line);box-shadow:0 0 0 3px var(--acct)}
+.srcl{display:flex;flex-wrap:wrap;gap:6px}
+.srcl:empty{display:none}
+.srcl a{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 11px;border-radius:99px;background:var(--acct);color:var(--ink);font-size:12.5px;font-weight:600;text-decoration:none}
+.srcl a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srcl a:hover{box-shadow:0 0 0 1px var(--acc)}
+.cm .c{background:light-dark(#fff4e8,rgba(240,138,36,.12));border:1px solid light-dark(#fbdcb9,rgba(240,138,36,.30))}
+.cm .rep{background:var(--card)}
+.titem .tact{display:inline-flex;align-items:center;font-style:normal;font-weight:700;font-size:12px;line-height:1.2;color:var(--ink);background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);border-radius:99px;padding:3px 9px;margin-right:4px}
+.titem em.tmeta{margin-top:6px}
+/* Copy Brief image */
+.brief{position:fixed;left:-20000px;top:0;width:1080px;box-sizing:border-box;padding:34px 38px 38px;background:#fff;color:#111114;font:14px/1.55 BriefInter,Inter,Arial,sans-serif;color-scheme:light}
+.brief *{box-sizing:border-box}
+.bf-top{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#8a8a93;text-transform:uppercase;letter-spacing:.06em}
+.brief h1{margin:8px 0 10px;font-size:24px;line-height:1.3;font-weight:800;letter-spacing:-.01em}
+.bf-meta,.bf-st{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.bf-meta span{background:#f3f3f6;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600;color:#4b4b53}
+.bf-st span{display:inline-flex;align-items:center;gap:7px;border:1px solid #e4e4e9;border-radius:99px;padding:4px 12px 4px 5px;font-size:13px;font-weight:600}
+.bf-st i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:99px;color:#fff;font:700 8.5px/1 BriefInter,Inter,Arial,sans-serif;font-style:normal}
+.bf-st .bf-status{padding-left:12px}.bf-st .bf-status i{width:9px;height:9px}
+.bf-cols{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:18px}
+.bf-col{display:flex;flex-direction:column;gap:12px}
+.bf-lab{font-size:12px;font-weight:700;color:#8a8a93;text-transform:uppercase;letter-spacing:.05em;margin-bottom:-4px}
+.bf-shots{display:flex;flex-wrap:wrap;gap:6px}
+.bf-shots img{height:168px;max-width:100%;border-radius:8px;object-fit:cover;background:#eee}
+.bf-shots.one img{height:auto;max-height:420px;width:100%;object-fit:contain}
+.bf-none{background:#f5f5f7;border-radius:10px;padding:12px 14px;color:#8a8a93}
+.bf-src{background:#f5f5f7;border-radius:10px;padding:10px 14px;font-size:12.5px;color:#1155cc;word-break:break-all}
+.bf-vc{background:#eef5fd;border:1px solid #d3e3f7;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.bf-vc .bf-lab{color:#2563b8;margin:0}
+.bf-sl{background:#fff;border-radius:10px;padding:9px 12px}
+.bf-sl b{display:block;font-size:11.5px;color:#2563b8;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.bf-sl p,.bf-cap{margin:0;white-space:pre-wrap;word-break:break-word;font-size:13.5px}
+.bf-cap{background:#f5f5f7;border-radius:12px;padding:12px 14px}
+</style>
 <section id="v-mail" class="hide"><div class="mlay"><nav class="mlist" id="mlist" aria-label="Email drafts"></nav><div id="mmain"></div></div></section>
 <div class="modal hide" id="histModal"><div class="box wide"><h2>Version history</h2><p>A version is kept every time someone edits after a 10-minute break, and before every restore.</p><div class="vlist" id="vlist"></div><div class="vprev hide" id="vprev"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn dark sm hide" data-vrestore id="vrestore">Restore this version</button><button class="btn sm" id="histClose">Close</button></div></div></div>
 <section id="v-summary" class="hide"><div id="summary"></div></section>
@@ -541,7 +589,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CHECK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>';
 const EYE='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-const I={cal:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>',
+const I={copyimg:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><circle cx="13" cy="13" r="1.5"/><path d="m22 18-3-3-6 6"/></svg>',ext:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',cal:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>',
  globe:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
  type:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>',
  msg:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>'};
@@ -590,7 +638,7 @@ function applyTheme(){document.documentElement.style.colorScheme=theme;document.
 document.querySelectorAll('[data-theme-set]').forEach(b=>b.onclick=()=>{theme=b.dataset.themeSet;ls.set('cb.theme',theme);applyTheme()});
 applyTheme();
 const brandOf=p=>p.brand||'dcc';
-const matchQ=p=>!q||[p.topic,p.caption,p.visualCopy,...(p.slidesCopy||[])].join(' ').toLowerCase().includes(q);
+const matchQ=p=>!q||[p.topic,p.source,p.caption,p.visualCopy,...(p.slidesCopy||[])].join(' ').toLowerCase().includes(q);
 const shown=p=>(filt===null||(p.status||'')===filt)&&matchQ(p);
 const av=n=>{if(!n)return '<span class="av" style="background:#c4c4cc">+</span>';const p=PEOPLE[n]||personInfo(n);return `<span class="av" style="background:${p.c}">${esc(p.code)}</span>`};
 
@@ -662,12 +710,13 @@ document.addEventListener('keydown',e=>{const c=e.target.closest?.('.chip');if(c
 const fmtOf=p=>p.format||(/carousel/i.test(p.postType||'')?'carousel':'single');
 function slideHTML(p){return `<article class="slide" id="s-${esc(p.id)}" data-id="${esc(p.id)}">
   <div class="shd"><span class="sno"></span><button class="circ" data-slot="copy" aria-label="Copy person"></button><button class="circ" data-slot="visual" aria-label="Visual person"></button>
-   <button class="rect" data-st aria-label="Status sticker"></button><span class="sp"></span><button class="ib" data-cmt></button><button class="xbtn" data-exp></button></div>
+   <button class="rect" data-st aria-label="Status sticker"></button><span class="sp"></span><button class="pill" data-brief data-tip="Copy this content as an image, ready to paste anywhere">${I.copyimg}Copy Brief</button><button class="pill" data-cmt aria-expanded="false" data-tip="Show or hide comments"></button><button class="xbtn" data-exp></button></div>
   <div class="sbody"><input class="topic" data-f="topic" aria-label="Topic">
    <div class="info"><label>${I.cal}<input type="date" data-f="date" aria-label="Posting date"></label><label>${I.globe}<input data-f="platform" aria-label="Platform" placeholder="Platform"></label><label>${I.type}<input data-f="postType" aria-label="Type of post" placeholder="Type of post"></label><span class="aud fmt" title="Audience, used in the Summary"><button data-aud="Global">Global</button><button data-aud="US">US</button></span></div>
    <div class="cols"><div class="col vis"><div class="lab">Visual<label class="btn sm upl" style="cursor:pointer">Add screenshots<input type="file" accept="image/*" multiple class="hide" data-up></label></div><div class="shots"></div><span class="lab" data-upmsg style="min-height:0"></span>
-     <div class="lab">Copy on the visual<span class="fmt"><button data-fmt="single">Single image</button><button data-fmt="carousel">Carousel</button></span></div>
-     <textarea data-f="visualCopy" placeholder="Headline and text that go on the design"></textarea><div class="cs"></div></div>
+     <div class="lab">Source link</div><input class="srcin" data-f="source" placeholder="Paste the link to the article this content is based on" aria-label="Source link"><div class="srcl"></div>
+     <div class="vcbox"><div class="lab">Copy on the visual<span class="fmt"><button data-fmt="single">Single image</button><button data-fmt="carousel">Carousel</button></span></div>
+     <textarea data-f="visualCopy" placeholder="Headline and text that go on the design"></textarea><div class="cs"></div></div></div>
     <div class="col"><div class="lab">Caption</div><textarea data-f="caption" placeholder="Caption"></textarea><div class="extra cs"></div><button class="btn sm" data-addx style="align-self:flex-start">+ Caption version</button></div></div>
    <div class="cm hide"><div data-clist style="display:flex;flex-direction:column;gap:8px"></div><form data-cform><textarea placeholder="Write a comment. Type @ to mention someone" aria-label="Comment"></textarea><button class="btn dark sm">Send</button></form></div>
    <div class="sft"><button class="del" data-del>Delete content</button></div></div></article>`}
@@ -683,6 +732,7 @@ function patchSlide(el,p,no){const s=stOf(p);
   const sk=JSON.stringify(p.shots||[]);if(el._sk!==sk){el._sk=sk;const arr=p.shots||[];
     el.querySelector('.shots').innerHTML=arr.length?arr.map((s,i)=>`<div class="shot"><img src="${esc(srcOf(s))}" alt="Visual ${i+1}" data-i="${i}" loading="lazy"><button class="x" data-rm="${i}">Remove</button></div>`).join(''):'<div class="noshot" style="flex:1">No screenshots yet. Add or drop images here.</div>'}
   el.querySelector('.upl').classList.toggle('hide',!assets);
+  {const sl=el.querySelector('.srcl');const sk=p.source||'';if(sl._k!==sk){sl._k=sk;sl.innerHTML=srcUrls(sk).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(u)}">${I.ext}<span>Open ${esc(hostOf(u))}</span></a>`).join('')}}
   el.querySelectorAll('[data-aud]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.aud===(p.audience||'Global')));
   const f=fmtOf(p);el.querySelectorAll('[data-fmt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fmt===f));
   el.querySelector('[data-f=visualCopy]').classList.toggle('hide',f!=='single');
@@ -694,7 +744,7 @@ function patchSlide(el,p,no){const s=stOf(p);
     xe.innerHTML=(p.extra||[]).map((x,i)=>`<div class="s"><div class="k"><input data-xl="${i}" aria-label="Caption version name"><button data-xrm="${i}">Remove</button></div><textarea data-xt="${i}"></textarea></div>`).join('');
     (p.extra||[]).forEach((x,i)=>{xe.querySelector(`[data-xl="${i}"]`).value=x.label||'';xe.querySelector(`[data-xt="${i}"]`).value=x.text||''})}
   const cl=comments.get(p.id)||[];const tops=cl.filter(c=>!c.replyTo||!cl.some(x=>x.id===c.replyTo));
-  const open=tops.filter(c=>!c.done).length;el.querySelector('[data-cmt]').innerHTML=I.msg+(tops.length?(open?open+' open':'All done'):'Comment');
+  const open=tops.filter(c=>!c.done).length;{const cb=el.querySelector('[data-cmt]');cb.innerHTML=I.msg+(tops.length?'Comments'+(open?`<span class="n">${open}</span>`:'<span class="n ok">✓</span>'):'Comment');cb.setAttribute('aria-expanded',!el.querySelector('.cm').classList.contains('hide'))}
   const list=el.querySelector('[data-clist]');const lk=cl.map(c=>c.id+(c.done?1:0)+(c.seen?1:0)).join()+teamNames().join();if(list._k!==lk&&!list.contains(document.activeElement)){list._k=lk;
     list.innerHTML=tops.map(c=>threadHTML(c,cl)).join('')||'<p class="empty">No comments yet.</p>'}}
 // ---- comment threads (shared by contents and emails) ----
@@ -750,18 +800,19 @@ $('slides').addEventListener('input',e=>{const t=e.target;const el=t.closest('.s
 const readSlides=el=>[...el.querySelectorAll('[data-sc]')].map(t=>t.value);
 function saveExtra(el){const rows=[...el.querySelectorAll('.extra .s')].map(r=>({label:r.querySelector('[data-xl]').value,text:r.querySelector('[data-xt]').value}));el.querySelector('.extra')._k=JSON.stringify(rows);return upd(el.dataset.id,{extra:rows})}
 $('slides').addEventListener('focusout',e=>{const t=e.target;const el=t.closest('.slide');if(!el||!focusVal.has(t))return;const before=focusVal.get(t);focusVal.delete(t);if(before===t.value||t.dataset.f==='date')return;const p=posts.get(el.dataset.id);if(!p)return;
-  const name=t.dataset.f?({topic:'topic',visualCopy:'copy on the visual',caption:'caption',platform:'platform',postType:'type of post'}[t.dataset.f]||t.dataset.f):t.matches('[data-sc]')?'copy on slide '+(+t.dataset.sc+1):'caption version';log('edit',p,{field:name})});
+  const name=t.dataset.f?({topic:'topic',source:'source link',visualCopy:'copy on the visual',caption:'caption',platform:'platform',postType:'type of post'}[t.dataset.f]||t.dataset.f):t.matches('[data-sc]')?'copy on slide '+(+t.dataset.sc+1):'caption version';log('edit',p,{field:name})});
 $('slides').addEventListener('change',e=>{const t=e.target;const el=t.closest('.slide');if(!el||ro)return;const id=el.dataset.id;const p=posts.get(id);
   if(t.matches('[data-f=date]')&&t.value&&p&&t.value!==p.date){movePost(id,t.value,null);if(t.value.slice(0,7)!==month)toast('Moved to '+MON[+t.value.slice(5,7)-1]+'. Switch month to see it.')}
   if(t.matches('[data-up]')){uploadShots(el,[...t.files]);t.value=''}});
 const delArm={};
 function arm(t,label,armed){if(t.dataset.arm==='1')return true;t.dataset.arm='1';const old=t.textContent;t.textContent=armed;t.classList.add('warn');setTimeout(()=>{t.dataset.arm='';t.textContent=label||old;t.classList.remove('warn')},3000);return false}
 $('slides').addEventListener('click',e=>{const t=e.target;const el=t.closest('.slide');if(!el)return;const id=el.dataset.id;const p=posts.get(id);if(!p)return;
-  if(ro&&!t.closest('[data-cmt]')&&!t.matches('img[data-i]'))return;
+  if(ro&&!t.closest('[data-cmt],[data-brief]')&&!t.matches('img[data-i]'))return;
   const circ=t.closest('[data-slot]');if(circ)return openPeople(circ,id,circ.dataset.slot);
   if(t.closest('[data-st]'))return openStatus(t.closest('[data-st]'),id);
   if(t.closest('[data-exp]')){const v=!p.exported;upd(id,{exported:v});log(v?'exported':'unexported',p);return}
-  if(t.closest('[data-cmt]')){el.querySelector('.cm').classList.toggle('hide');return}
+  if(t.closest('[data-cmt]')){const h=el.querySelector('.cm').classList.toggle('hide');t.closest('[data-cmt]').setAttribute('aria-expanded',!h);return}
+  if(t.closest('[data-brief]')){copyBrief(p,el,t.closest('[data-brief]'));return}
   if(t.matches('img[data-i]'))return openLb(p.shots||[],+t.dataset.i);
   if(t.matches('[data-rm]')){if(!arm(t,'Remove','Click to remove'))return;const arr=[...(p.shots||[])];const [gone]=arr.splice(+t.dataset.rm,1);upd(id,{shots:arr});if(assets&&gone&&gone.id)assets.delete(gone.id).catch(()=>{});log('shots',p,{n:-1});return}
   const ab=t.closest('[data-aud]');if(ab){if((p.audience||'Global')!==ab.dataset.aud){upd(id,{audience:ab.dataset.aud});log('edit',p,{field:'audience ('+ab.dataset.aud+')'})}return}
@@ -823,7 +874,7 @@ function waits(){const out={};teamNames().forEach(n=>out[n]=[]);
       for(const n of (c.mentions||mentionsIn(c.text)))if(out[n]&&n!==c.by&&!out[n].some(x=>x.cid===top.id))out[n].push({p,task:'Mentioned by '+c.by,s:{c:'#00bbca',k:''},cid:top.id,note:c.text})}}
   for(const k in out)out[k].sort((a,b)=>cmp(a.p,b.p));return out}
 function renderTodo(){const w=waits();const tn=teamNames();const order=[...(tn.includes(me)?[me]:[]),...tn.filter(n=>n!==me)];
-  $('todo').innerHTML=order.map(n=>{const items=w[n];return `<div class="tcol${n===me?' mine':''}"><h3>${av(n)}${n===me?'You ('+esc(n)+')':esc(n)}<small>${items.length}</small></h3>${items.length?items.map(({p,task,s,note})=>{const d=parse(p.date);return `<button class="titem" data-open="${esc(p.id)}"><span class="dot" style="--c:${s.c}"></span><span><b>${isEmail(p)?'✉ ':''}${esc(titleOf(p))}</b><em>${esc(task)} · ${d.getDate()} ${MON[d.getMonth()].slice(0,3)}</em>${note?`<em class="tnote">“${esc(note.slice(0,90))}”</em>`:''}</span></button>`}).join(''):'<p class="empty">Nothing waiting.</p>'}</div>`}).join('');
+  $('todo').innerHTML=order.map(n=>{const items=w[n];return `<div class="tcol${n===me?' mine':''}"><h3>${av(n)}${n===me?'You ('+esc(n)+')':esc(n)}<small>${items.length}</small></h3>${items.length?items.map(({p,task,s,note})=>{const d=parse(p.date);return `<button class="titem" data-open="${esc(p.id)}"><span class="dot" style="--c:${s.c}"></span><span><b>${isEmail(p)?'✉ ':''}${esc(titleOf(p))}</b><em class="tmeta"><span class="tact" style="--c:${s.c}">${esc(task)}</span>${d.getDate()} ${MON[d.getMonth()].slice(0,3)}</em>${note?`<em class="tnote">“${esc(note.slice(0,90))}”</em>`:''}</span></button>`}).join(''):'<p class="empty">Nothing waiting.</p>'}</div>`}).join('');
   $('todoN').textContent=me&&w[me]?(w[me].length||''):''}
 function actText(a){const t='\u201c'+(a.topic||'Untitled')+'\u201d';switch(a.kind){
   case'status':return `${a.to?'set '+a.to:'cleared the status'} on ${t}`;
@@ -874,6 +925,34 @@ function shiftMonth(d){sEdit=null;actDay='';const [y,m]=month.split('-').map(Num
 $('prevM').onclick=()=>shiftMonth(-1);$('nextM').onclick=()=>shiftMonth(1);
 let rT;function renderAll(){renderHead();renderCal();renderSlides();renderTodo();renderAct();renderSummary();renderMail()}
 
+// ---- source links + Copy Brief
+const srcUrls=t=>[...new Set((t||'').match(/https?:\/\/[^\s<>"']+/g)||[])].slice(0,6);
+const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
+let briefFontCSS=null,briefLib=null;
+function loadBriefLib(){if(briefLib)return briefLib;return briefLib=new Promise((res,rej)=>{if(window.BriefImage)return res();const s=document.createElement('script');s.src='/vendor/brief.js';s.onload=()=>res();s.onerror=()=>{briefLib=null;rej(new Error('Could not load the image maker. Check your connection.'))};document.head.append(s)})}
+async function briefFonts(){if(briefFontCSS)return briefFontCSS;const parts=await Promise.all([400,600,700,800].map(async w=>{const b=await(await fetch('/vendor/fonts/inter-latin-'+w+'-normal.woff2')).blob();
+  const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});return `@font-face{font-family:'BriefInter';font-style:normal;font-weight:${w};src:url(${d}) format('woff2')}`}));
+  briefFontCSS=parts.join('');const st=document.createElement('style');st.textContent=briefFontCSS;document.head.append(st);await document.fonts.load("700 14px BriefInter").catch(()=>{});return briefFontCSS}
+function briefDate(ymd){if(!ymd)return'No date';const d=parse(ymd);return `${WDL[(d.getDay()+6)%7].slice(0,3)}, ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`}
+function briefHTML(p,no){const s=stOf(p);const f=fmtOf(p);const slides=f==='carousel'?(p.slidesCopy||[]):[p.visualCopy||''];const shots=p.shots||[];
+  const person=(n,role)=>{const x=PEOPLE[n];return n?`<span><i style="background:${x?x.c:'#888'}">${esc(x?x.code:n.slice(0,3).toUpperCase())}</i>${role}: ${esc(n)}</span>`:''};
+  const urls=srcUrls(p.source);const extra=(p.extra||[]).filter(x=>(x.text||'').trim());
+  return `<div class="bf-top"><span>${esc(BRANDS[brandOf(p)].name)} · Content brief</span><span>${esc(no||'')}</span></div>
+   <h1>${esc(p.topic||'Untitled')}</h1>
+   <div class="bf-meta"><span>${esc(briefDate(p.date))}</span>${p.platform?`<span>${esc(p.platform)}</span>`:''}${p.postType?`<span>${esc(p.postType)}</span>`:''}<span>${esc(p.audience||'Global')} audience</span><span>${f==='carousel'?'Carousel · '+slides.length+' slides':'Single image'}</span></div>
+   <div class="bf-st"><span class="bf-status"><i style="background:${s.c}"></i>${esc(s.k||'No status')}</span>${person(p.copy,'Copy')}${person(p.visual,'Visual')}</div>
+   <div class="bf-cols"><div class="bf-col"><div class="bf-lab">Visual</div>${shots.length?`<div class="bf-shots${shots.length===1?' one':''}">${shots.map(x=>`<img src="${esc(srcOf(x))}" alt="">`).join('')}</div>`:'<div class="bf-none">No visual yet</div>'}
+     ${urls.length?`<div class="bf-lab">Source</div><div class="bf-src">${urls.map(esc).join('<br>')}</div>`:''}
+     <div class="bf-vc"><div class="bf-lab">Copy on the visual</div>${slides.some(x=>(x||'').trim())?slides.map((x,i)=>`<div class="bf-sl">${f==='carousel'?`<b>Slide ${i+1}</b>`:''}<p>${esc(x||'—')}</p></div>`).join(''):'<div class="bf-sl"><p>Not written yet</p></div>'}</div></div>
+    <div class="bf-col"><div class="bf-lab">Caption</div><div class="bf-cap">${esc(p.caption||'Not written yet')}</div>${extra.map(x=>`<div class="bf-lab">${esc(x.label||'Caption version')}</div><div class="bf-cap">${esc(x.text)}</div>`).join('')}</div></div>`}
+async function makeBrief(p,no){await loadBriefLib();const fontEmbedCSS=await briefFonts();const box=document.createElement('div');box.className='brief';box.innerHTML=briefHTML(p,no);document.body.append(box);
+  try{await Promise.all([...box.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+    return await BriefImage.toBlob(box,{pixelRatio:2,backgroundColor:'#ffffff',fontEmbedCSS,cacheBust:false,style:{left:'0',position:'static'}})}finally{box.remove()}}
+function copyBrief(p,el,btn){const no=el.querySelector('.sno')?.textContent||'';btn.classList.add('busy');const old=btn.innerHTML;btn.innerHTML=I.copyimg+'Making…';
+  const blobP=makeBrief(p,no).then(b=>{if(!b)throw new Error('Could not make the image');return b});
+  const done=msg=>{btn.classList.remove('busy');btn.innerHTML=old;if(msg)toast(msg)};
+  const download=()=>blobP.then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=('Brief '+(p.topic||'content')).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);done('Your browser blocked copying, so the brief was downloaded as a picture instead.')}).catch(er=>done(er.message));
+  if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({'image/png':blobP})]).then(()=>done('Brief copied. Paste it anywhere with Ctrl+V / Cmd+V.')).catch(()=>download())}else download()}
 // ---- Mailchimp drafts ----
 let curMail=ls.get('cb.mail')||null,ed=null,mSaveT=null,mImgT=null,mDirtyAt=0,mLoadedId=null,mServerBody=null,pendingAnchor=null,mFieldT={},painter=null,vEd=null,findOpen=false,findIdx=-1,ribRAF=0;
 const FONTS=['Arial','Helvetica','Georgia','Times New Roman','Verdana','Tahoma','Trebuchet MS','Courier New'];

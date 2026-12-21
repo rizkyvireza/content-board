@@ -1,2 +1,3 @@
-public/vendor/editor.js bundles Tiptap 3 (MIT, https://tiptap.dev) and ProseMirror (MIT, https://prosemirror.net).
-Source: src/editor/entry.js
+public/vendor/editor.js bundles Tiptap 3 (MIT, https://tiptap.dev) and ProseMirror (MIT, https://prosemirror.net). Source: src/editor/entry.js
+public/vendor/brief.js bundles html-to-image (MIT). Source: src/editor/brief-entry.js
+public/vendor/fonts: Inter by Rasmus Andersson (SIL Open Font License 1.1), via @fontsource/inter.

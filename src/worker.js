@@ -103,7 +103,7 @@ async function readJson(req) {
 const rowOut = r => Object.assign(JSON.parse(r.data), { id: r.id, updatedAt: r.updated_at }, r.deleted ? { deleted: true } : {});
 
 // Fields a client may store on a post; anything else is dropped.
-const POST_FIELDS = ['kind', 'subject', 'preview', 'schedule', 'sends', 'body', 'brand', 'audience', 'topic', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'visualCopy', 'slidesCopy', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
+const POST_FIELDS = ['kind', 'subject', 'preview', 'schedule', 'sends', 'body', 'brand', 'audience', 'topic', 'source', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'visualCopy', 'slidesCopy', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
 function cleanPost(d) {
   const o = {};
   for (const k of POST_FIELDS) if (k in d) o[k] = d[k];
@@ -242,7 +242,7 @@ async function api(req, env, url, user) {
 
   if (path === '/api/activity' && m === 'POST') {
     const b = await readJson(req);
-    const keep = ['kind', 'postId', 'topic', 'date', 'brand', 'from', 'to', 'slot', 'field', 'text', 'n'];
+    const keep = ['kind', 'postId', 'topic', 'source', 'date', 'brand', 'from', 'to', 'slot', 'field', 'text', 'n'];
     const d = {};
     for (const k of keep) if (k in b) d[k] = typeof b[k] === 'string' ? b[k].slice(0, 300) : b[k];
     d.by = user.name;
