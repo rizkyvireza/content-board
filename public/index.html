@@ -61,6 +61,7 @@ svg{flex:none}
   <nav class="nav">
     <a href="#calendar" data-v="calendar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>Calendar</a>
     <a href="#slides" data-v="slides"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/></svg>Contents</a>
+    <a href="#summary" data-v="summary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Summary</a>
     <a href="#todo" data-v="todo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5l2.5-8Z"/></svg>Waiting on me<span class="n" id="todoN"></span></a>
     <a href="#activity" data-v="activity"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Activity<span class="n" id="actN"></span></a>
   </nav>
@@ -88,7 +89,7 @@ h1{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:0;line-height:1.1
 .btn.sm{height:32px;padding:0 12px;font-size:13px}
 .btn.warn{background:#dc2626;color:#fff}
 .tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:24px;overflow-x:auto}
-.tabs button{border:0;background:none;padding:10px 0 12px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:7px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button{flex:none;border:0;background:none;padding:10px 0 12px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:7px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs button:hover{color:var(--ink2)}
 .tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .tabs .ct{font-size:12px;background:var(--panel);color:var(--ink2);border-radius:99px;padding:0 7px;line-height:20px}
@@ -217,6 +218,9 @@ textarea:focus,.topic:focus,.info input:focus,.k input:focus,.search:focus-withi
 .del{border:0;background:none;color:var(--mute);font-size:12px;padding:4px 8px;border-radius:6px}
 .del:hover{background:var(--panel);color:#dc2626}
 .del.warn{background:#dc2626;color:#fff}
+body.ro #newBtn,body.ro .add,body.ro .upl,body.ro [data-addx],body.ro [data-scadd],body.ro [data-scrm],body.ro [data-xrm],body.ro .del,body.ro .cm form,body.ro .shot .x,body.ro .sedit{display:none!important}
+body.ro .tick,body.ro .circ,body.ro .rect,body.ro .xbtn,body.ro .fmt button,body.ro .aud button{pointer-events:none}
+body.ro .chip{cursor:pointer}
 @media(max-width:860px){.dg{grid-template-columns:1fr;gap:8px}.dc{position:static;padding:0}.dc b{font-size:24px}.dc small{display:inline;margin-left:8px}.cols{grid-template-columns:1fr}.shot img{height:180px}}
 </style>
 <section id="v-slides" class="hide"><div id="slides"></div></section>
@@ -242,6 +246,34 @@ textarea:focus,.topic:focus,.info input:focus,.k input:focus,.search:focus-withi
 .act b{color:var(--ink);font-weight:600}
 .act time{color:var(--mute);font-size:12px;white-space:nowrap}
 </style>
+<style>
+.sumtop{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;margin-bottom:16px}
+.big{flex:1;min-width:260px;background:var(--panel);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:4px}
+.big small{color:var(--mute);font-weight:600;font-size:13px}
+.big b{font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.big .row1{display:flex;align-items:center;gap:10px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:start}
+.scard{background:var(--panel);border-radius:18px;padding:5px}
+.sch{display:flex;align-items:center;gap:8px;padding:10px 12px 9px}
+.sch h3{margin:0;font-size:15px;font-weight:700;flex:1}
+.sch .n{font-size:12px;color:var(--mute);font-weight:600}
+.sedit{border:0;background:none;color:var(--mute);font-size:12.5px;font-weight:600;padding:4px 8px;border-radius:7px}
+.sedit:hover{background:var(--card);color:var(--ink)}
+.srows{background:var(--card);border-radius:14px;padding:6px 14px}
+.srow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.srow:last-child{border-bottom:0}
+.srow b{font-weight:700;font-variant-numeric:tabular-nums}
+.srow.zero{color:var(--mute)}.srow.zero b{font-weight:500}
+.edited{font-size:12px;color:var(--acc);font-weight:600}
+.serow{display:flex;gap:6px;align-items:center;padding:5px 0}
+.serow input{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 8px;font-size:13.5px;color:var(--ink)}
+.serow input.l{flex:1}.serow input.v{width:64px;text-align:right}
+.serow button{border:0;background:none;color:var(--mute);width:28px;height:28px;border-radius:7px}
+.serow button:hover{background:var(--panel);color:#dc2626}
+.sbtns{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 6px}
+.shint{color:var(--mute);font-size:12.5px;margin:16px 0 0;max-width:760px}
+</style>
+<section id="v-summary" class="hide"><div id="summary"></div></section>
 <section id="v-todo" class="hide"><div class="tgrid" id="todo"></div></section>
 <section id="v-activity" class="hide"><div class="act"><div id="act"></div></div></section>
 </main>
@@ -290,6 +322,12 @@ textarea:focus,.topic:focus,.info input:focus,.k input:focus,.search:focus-withi
 .urow .nm{flex:1;font-weight:600}
 .urow small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .urow .lk{flex-basis:100%;display:flex;gap:8px}
+.addp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border-radius:14px;padding:10px}
+.addp input{flex:1;min-width:140px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 10px;font-size:14px;color:var(--ink)}
+.addp .fmt button{padding:5px 10px;font-size:12.5px}
+.urow .rm{border:0;background:none;color:var(--mute);font-size:12px;padding:4px 8px;border-radius:6px}
+.urow .rm:hover{color:#dc2626}.urow .rm.warn{background:#dc2626;color:#fff}
+.box{max-height:90vh;overflow:auto}
 .urow .lk input{flex:1;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--ink2)}
 </style>
 <div class="gate hide" id="gate"><div class="gbox">
@@ -311,6 +349,10 @@ textarea:focus,.topic:focus,.info input:focus,.k input:focus,.search:focus-withi
 <div class="modal hide" id="teamModal"><div class="box">
   <h2>Team access</h2>
   <p>Create a personal invite link and send it to that person. They open it, set their own password and they're in. A new link also resets a forgotten password. Links work once and expire after 7 days.</p>
+  <form class="addp" id="addPerson"><input id="apName" placeholder="Name, e.g. Budi" aria-label="Name" maxlength="30">
+    <span class="fmt" role="group" aria-label="Access"><button type="button" data-kind="viewer" aria-pressed="true">Viewer</button><button type="button" data-kind="team" aria-pressed="false">Team member</button></span>
+    <button class="btn dark sm">Add person</button><p class="gerr" id="apErr" style="flex-basis:100%"></p></form>
+  <p class="sub" style="margin:-6px 0 0;font-size:12px">Viewers can see everything but can't change anything. Team members can edit, get stickers and appear in Waiting on me.</p>
   <div class="ulist" id="ulist"></div>
   <button class="btn" id="teamClose">Close</button>
 </div></div>
@@ -327,12 +369,22 @@ const I={cal:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke
  type:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>',
  msg:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>'};
 const BRANDS={dcc:{name:'DCConnect Global',ini:'DC'},arnet:{name:'ARNet Fiber',ini:'AR'}};
-const PEOPLE={Nabila:{code:'NBL',c:'#b25fc2',role:'Copywriter'},Kiki:{code:'KKI',c:'#4f78d6',role:'Designer'},Nanda:{code:'NND',c:'#e0894a',role:'Video editor'},Rinesa:{code:'RIN',c:'#5b6472',role:'Manager, final approval'}};
-const SLOT_PEOPLE=['Nabila','Kiki','Nanda'];
+const BASE={Nabila:{code:'NBL',c:'#b25fc2',role:'Copywriter'},Kiki:{code:'KKI',c:'#4f78d6',role:'Designer'},Nanda:{code:'NND',c:'#e0894a',role:'Video editor'},Rinesa:{code:'RIN',c:'#5b6472',role:'Manager, final approval'}};
+const PAL=['#6b8f71','#8a6fb0','#c0705a','#4f8fa8','#a8894f','#7a7f8c','#b05f86','#5a7fc0'];
+const PEOPLE={};let TEAM=[];
+function personInfo(n,kind){if(BASE[n])return Object.assign({kind:'team'},BASE[n],kind?{kind}:{});let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;
+  const parts=n.trim().split(/\s+/);const code=(parts.length>1?parts[0][0]+parts[1].slice(0,2):n.slice(0,3)).toUpperCase();
+  return{code,c:PAL[h%PAL.length],role:kind==='viewer'?'Viewer':'Team member',kind:kind||'team'}}
+function setTeam(list){TEAM=list;for(const k in PEOPLE)delete PEOPLE[k];for(const u of list)PEOPLE[u.name]=personInfo(u.name,u.kind)}
+setTeam(Object.keys(BASE).map(n=>({name:n,kind:'team'})));
+const teamNames=()=>Object.keys(PEOPLE).filter(n=>PEOPLE[n].kind!=='viewer');
+const slotPeople=()=>teamNames().filter(n=>n!=='Rinesa');
 const ST=[
  {k:'Copy in Review',c:'#a78bfa',hint:'Nabila on review with Rinesa',who:p=>'Rinesa',task:'Review copy'},
+ {k:'Copy Need Revision',c:'#f87171',hint:'Rinesa sends the copy back to Nabila for changes',who:p=>p.copy||'Nabila',task:'Revise the copy'},
  {k:'Copy Approved',c:'#e879f9',hint:'Handover to Kiki or Nanda for design work',who:p=>p.visual||'Kiki',task:'Make the visual'},
  {k:'Visual Need Review',c:'#60a5fa',hint:'Handover from Kiki or Nanda to Rinesa',who:p=>'Rinesa',task:'Review the visual'},
+ {k:'Visual Need Revision',c:'#fb923c',hint:'Rinesa sends the visual back to Kiki or Nanda for changes',who:p=>p.visual||'Kiki',task:'Revise the visual'},
  {k:'All Good',c:'#00bbca',hint:'Rinesa hands over to begin export',who:p=>p.exported?null:(p.visual||'Kiki'),task:'Export'},
  {k:'Banking',c:'#f5b342',hint:'Nabila moved this into next month\u2019s content',who:p=>p.copy||'Nabila',task:'Reschedule'}];
 const STM=Object.fromEntries(ST.map(s=>[s.k,s]));
@@ -347,7 +399,7 @@ const now=new Date();const today=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'
 const stamp=t=>{const d=new Date(t);return d.getDate()+' '+MON[d.getMonth()].slice(0,3)+' '+d.getFullYear()+', '+pad(d.getHours())+':'+pad(d.getMinutes())};
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 
-let uid=null,role='member';
+let uid=null,role='member',ro=false;const summaries=new Map();
 const posts=new Map();const comments=new Map();let acts=[];
 let me=null;
 let month=ls.get('cb.month')||today.slice(0,7);
@@ -363,7 +415,7 @@ applyTheme();
 const brandOf=p=>p.brand||'dcc';
 const matchQ=p=>!q||[p.topic,p.caption,p.visualCopy,...(p.slidesCopy||[])].join(' ').toLowerCase().includes(q);
 const shown=p=>(filt===null||(p.status||'')===filt)&&matchQ(p);
-const av=n=>{const p=PEOPLE[n];return p?`<span class="av" style="background:${p.c}">${p.code}</span>`:'<span class="av" style="background:#c4c4cc">+</span>'};
+const av=n=>{if(!n)return '<span class="av" style="background:#c4c4cc">+</span>';const p=PEOPLE[n]||personInfo(n);return `<span class="av" style="background:${p.c}">${esc(p.code)}</span>`};
 
 const cmp=(a,b)=>(a.date<b.date?-1:a.date>b.date?1:(a.order??0)-(b.order??0)||(a.createdAt??0)-(b.createdAt??0));
 const mine=()=>[...posts.values()].filter(p=>brandOf(p)===brand);
@@ -382,18 +434,18 @@ async function movePost(id,date,idx){
   if(old!==date)log('date',p,{from:old,to:date})}
 
 // header
-const VIEWS={calendar:'Calendar',slides:'Contents',todo:'Waiting on me',activity:'Activity'};
+const VIEWS={calendar:'Calendar',slides:'Contents',summary:'Summary',todo:'Waiting on me',activity:'Activity'};
 function renderHead(){const mp=monthPosts(month);const ml=MON[+month.slice(5)-1]+' '+month.slice(0,4);
   $('projName').textContent=BRANDS[brand].name;$('projIc').textContent=BRANDS[brand].ini;
   $('title').textContent=VIEWS[view];$('mLabel').textContent=ml;
   const ex=mp.filter(p=>p.exported).length;
-  $('sub').textContent=!loaded&&db?'Loading the board…':view==='todo'?'What each person needs to do in '+ml+'.':view==='activity'?'Every change and comment on '+BRANDS[brand].name+', newest first.':BRANDS[brand].name+' · '+mp.length+' contents · '+ex+' exported';
+  $('sub').textContent=!loaded&&db?'Loading the board…':view==='summary'?BRANDS[brand].name+' · '+ml+'. Counts update by themselves; use Edit to fine-tune any part.':view==='todo'?'What each person needs to do in '+ml+'.':view==='activity'?'Every change and comment on '+BRANDS[brand].name+', newest first.':BRANDS[brand].name+' · '+mp.length+' contents · '+ex+' exported';
   const showTabs=view==='calendar'||view==='slides';$('tabs').classList.toggle('hide',!showTabs);$('newBtn').classList.toggle('hide',!showTabs);$('acts').classList.toggle('hide',view==='activity');
   const cnt={};mp.forEach(p=>cnt[p.status||'']=(cnt[p.status||'']||0)+1);
   $('tabs').innerHTML=`<button data-f="*" aria-pressed="${filt===null}">All<span class="ct">${mp.length}</span></button>`+[...ST,NONE].map(s=>`<button data-f="${esc(s.k)}" aria-pressed="${filt===s.k}"><span class="dot" style="--c:${s.c}"></span>${esc(s.k||'No status')}<span class="ct">${cnt[s.k]||0}</span></button>`).join('');
   $('sample').innerHTML=mp.some(p=>p.sample)&&showTabs?'<p class="sample">Sample month, imported from the December 2026 deck so the team can try the board. Real use starts in January.</p>':'';
-  const w=waits();$('team').innerHTML=Object.keys(PEOPLE).map(n=>`<button data-person="${n}">${av(n)}${n}<small>${w[n].length||''}</small></button>`).join('');
-  $('meBtn').innerHTML=me?`${av(me)}<span>${esc(me)}<small>${role==='admin'?'Admin · ':''}Account</small></span>`:''}
+  const w=waits();$('team').innerHTML=teamNames().map(n=>`<button data-person="${esc(n)}">${av(n)}${esc(n)}<small>${w[n]?.length||''}</small></button>`).join('');
+  $('meBtn').innerHTML=me?`${av(me)}<span>${esc(me)}<small>${role==='admin'?'Admin · ':ro?'Viewer · ':''}Account</small></span>`:''}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filt=b.dataset.f==='*'?null:b.dataset.f;lastOrder=null;renderAll()});
 $('team').addEventListener('click',e=>{const b=e.target.closest('[data-person]');if(b){location.hash='todo'}});
 $('meBtn').onclick=e=>{e.stopPropagation();openMenu($('meBtn'),[...(role==='admin'?[{v:'team',label:'Team access',sub:'Invite links and password resets'}]:[]),{v:'out',label:'Sign out'}],v=>{if(v==='team')openTeam();if(v==='out')API('POST','/api/logout').finally(()=>location.reload())});const pop=$('pop');const r=$('meBtn').getBoundingClientRect();pop.style.top=Math.max(8,r.top+scrollY-pop.offsetHeight-6)+'px'};
@@ -416,7 +468,7 @@ function renderCal(){
   const bank=mine().filter(p=>p.status==='Banking').sort(cmp);
   $('tray').innerHTML=bank.length?bank.map(p=>chip(p,'')).join(''):'<p class="empty">Nothing banked.</p>'}
 let dragId=null;
-document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.chip');if(!c)return;dragId=c.dataset.id;c.classList.add('drag');e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move'});
+document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.chip');if(!c)return;if(ro){e.preventDefault();return}dragId=c.dataset.id;c.classList.add('drag');e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move'});
 document.addEventListener('dragend',e=>{e.target.closest?.('.chip')?.classList.remove('drag');document.querySelectorAll('.day.over').forEach(d=>d.classList.remove('over'))});
 $('cal').addEventListener('dragover',e=>{const d=e.target.closest('.day[data-date]');if(!d||!dragId)return;e.preventDefault();document.querySelectorAll('.day.over').forEach(x=>x!==d&&x.classList.remove('over'));d.classList.add('over')});
 $('cal').addEventListener('drop',e=>{const d=e.target.closest('.day[data-date]');if(!d||!dragId)return;e.preventDefault();d.classList.remove('over');
@@ -432,7 +484,7 @@ function slideHTML(p){return `<article class="slide" id="s-${esc(p.id)}" data-id
   <div class="shd"><span class="sno"></span><button class="circ" data-slot="copy" aria-label="Copy person"></button><button class="circ" data-slot="visual" aria-label="Visual person"></button>
    <button class="rect" data-st aria-label="Status sticker"></button><span class="sp"></span><button class="ib" data-cmt></button><button class="xbtn" data-exp></button></div>
   <div class="sbody"><input class="topic" data-f="topic" aria-label="Topic">
-   <div class="info"><label>${I.cal}<input type="date" data-f="date" aria-label="Posting date"></label><label>${I.globe}<input data-f="platform" aria-label="Platform" placeholder="Platform"></label><label>${I.type}<input data-f="postType" aria-label="Type of post" placeholder="Type of post"></label></div>
+   <div class="info"><label>${I.cal}<input type="date" data-f="date" aria-label="Posting date"></label><label>${I.globe}<input data-f="platform" aria-label="Platform" placeholder="Platform"></label><label>${I.type}<input data-f="postType" aria-label="Type of post" placeholder="Type of post"></label><span class="aud fmt" title="Audience, used in the Summary"><button data-aud="Global">Global</button><button data-aud="US">US</button></span></div>
    <div class="cols"><div class="col vis"><div class="lab">Visual<label class="btn sm upl" style="cursor:pointer">Add screenshots<input type="file" accept="image/*" multiple class="hide" data-up></label></div><div class="shots"></div><span class="lab" data-upmsg style="min-height:0"></span>
      <div class="lab">Copy on the visual<span class="fmt"><button data-fmt="single">Single image</button><button data-fmt="carousel">Carousel</button></span></div>
      <textarea data-f="visualCopy" placeholder="Headline and text that go on the design"></textarea><div class="cs"></div></div>
@@ -447,9 +499,11 @@ function patchSlide(el,p,no){const s=stOf(p);
   for(const slot of['copy','visual']){const b=el.querySelector(`[data-slot=${slot}]`);b.innerHTML=av(p[slot])+`<span><small>${slot==='copy'?'Copy':'Visual'}</small><span class="nm">${esc(p[slot]||'Nobody')}</span></span>`}
   const r=el.querySelector('[data-st]');r.className='rect'+(s.k?'':' none');r.innerHTML=s.k?`<span class="dot" style="--c:${s.c}"></span>${esc(s.k)}`:'Add status';
   const x=el.querySelector('[data-exp]');x.classList.toggle('on',!!p.exported);x.innerHTML=p.exported?CHECK+'Exported':'Not exported';x.title=p.exported?'Click to mark as not exported':'Click to mark as exported';
+  el.querySelectorAll('input,textarea').forEach(i=>{if(!i.closest('form'))i.readOnly=ro});el.querySelector('[data-f=date]').disabled=ro;
   const sk=JSON.stringify(p.shots||[]);if(el._sk!==sk){el._sk=sk;const arr=p.shots||[];
     el.querySelector('.shots').innerHTML=arr.length?arr.map((s,i)=>`<div class="shot"><img src="${esc(srcOf(s))}" alt="Visual ${i+1}" data-i="${i}" loading="lazy"><button class="x" data-rm="${i}">Remove</button></div>`).join(''):'<div class="noshot" style="flex:1">No screenshots yet. Add or drop images here.</div>'}
   el.querySelector('.upl').classList.toggle('hide',!assets);
+  el.querySelectorAll('[data-aud]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.aud===(p.audience||'Global')));
   const f=fmtOf(p);el.querySelectorAll('[data-fmt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fmt===f));
   el.querySelector('[data-f=visualCopy]').classList.toggle('hide',f!=='single');
   const cs=el.querySelector('.vis .cs');cs.classList.toggle('hide',f!=='carousel');
@@ -477,7 +531,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRebuild&&!$('
 
 const timers={};const focusVal=new WeakMap();
 $('slides').addEventListener('focusin',e=>{if(e.target.matches('[data-f],[data-xt],[data-xl],[data-sc]'))focusVal.set(e.target,e.target.value)});
-$('slides').addEventListener('input',e=>{const t=e.target;const el=t.closest('.slide');if(!el)return;const id=el.dataset.id;
+$('slides').addEventListener('input',e=>{const t=e.target;const el=t.closest('.slide');if(!el||ro)return;const id=el.dataset.id;
   if(t.matches('[data-f]')&&t.dataset.f!=='date'){const f=t.dataset.f;clearTimeout(timers[id+f]);timers[id+f]=setTimeout(()=>upd(id,{[f]:t.value}),700)}
   if(t.matches('[data-xt],[data-xl]')){clearTimeout(timers[id+'x']);timers[id+'x']=setTimeout(()=>saveExtra(el),700)}
   if(t.matches('[data-sc]')){clearTimeout(timers[id+'sc']);timers[id+'sc']=setTimeout(()=>upd(id,{slidesCopy:readSlides(el)}),700)}});
@@ -485,18 +539,20 @@ const readSlides=el=>[...el.querySelectorAll('[data-sc]')].map(t=>t.value);
 function saveExtra(el){const rows=[...el.querySelectorAll('.extra .s')].map(r=>({label:r.querySelector('[data-xl]').value,text:r.querySelector('[data-xt]').value}));el.querySelector('.extra')._k=JSON.stringify(rows);return upd(el.dataset.id,{extra:rows})}
 $('slides').addEventListener('focusout',e=>{const t=e.target;const el=t.closest('.slide');if(!el||!focusVal.has(t))return;const before=focusVal.get(t);focusVal.delete(t);if(before===t.value||t.dataset.f==='date')return;const p=posts.get(el.dataset.id);if(!p)return;
   const name=t.dataset.f?({topic:'topic',visualCopy:'copy on the visual',caption:'caption',platform:'platform',postType:'type of post'}[t.dataset.f]||t.dataset.f):t.matches('[data-sc]')?'copy on slide '+(+t.dataset.sc+1):'caption version';log('edit',p,{field:name})});
-$('slides').addEventListener('change',e=>{const t=e.target;const el=t.closest('.slide');if(!el)return;const id=el.dataset.id;const p=posts.get(id);
+$('slides').addEventListener('change',e=>{const t=e.target;const el=t.closest('.slide');if(!el||ro)return;const id=el.dataset.id;const p=posts.get(id);
   if(t.matches('[data-f=date]')&&t.value&&p&&t.value!==p.date){movePost(id,t.value,null);if(t.value.slice(0,7)!==month)toast('Moved to '+MON[+t.value.slice(5,7)-1]+'. Switch month to see it.')}
   if(t.matches('[data-up]')){uploadShots(el,[...t.files]);t.value=''}});
 const delArm={};
 function arm(t,label,armed){if(t.dataset.arm==='1')return true;t.dataset.arm='1';const old=t.textContent;t.textContent=armed;t.classList.add('warn');setTimeout(()=>{t.dataset.arm='';t.textContent=label||old;t.classList.remove('warn')},3000);return false}
 $('slides').addEventListener('click',e=>{const t=e.target;const el=t.closest('.slide');if(!el)return;const id=el.dataset.id;const p=posts.get(id);if(!p)return;
+  if(ro&&!t.closest('[data-cmt]')&&!t.matches('img[data-i]'))return;
   const circ=t.closest('[data-slot]');if(circ)return openPeople(circ,id,circ.dataset.slot);
   if(t.closest('[data-st]'))return openStatus(t.closest('[data-st]'),id);
   if(t.closest('[data-exp]')){const v=!p.exported;upd(id,{exported:v});log(v?'exported':'unexported',p);return}
   if(t.closest('[data-cmt]')){el.querySelector('.cm').classList.toggle('hide');return}
   if(t.matches('img[data-i]'))return openLb(p.shots||[],+t.dataset.i);
   if(t.matches('[data-rm]')){if(!arm(t,'Remove','Click to remove'))return;const arr=[...(p.shots||[])];const [gone]=arr.splice(+t.dataset.rm,1);upd(id,{shots:arr});if(assets&&gone&&gone.id)assets.delete(gone.id).catch(()=>{});log('shots',p,{n:-1});return}
+  const ab=t.closest('[data-aud]');if(ab){if((p.audience||'Global')!==ab.dataset.aud){upd(id,{audience:ab.dataset.aud});log('edit',p,{field:'audience ('+ab.dataset.aud+')'})}return}
   const fb=t.closest('[data-fmt]');if(fb){const f=fb.dataset.fmt;if(f===fmtOf(p))return;const data={format:f};if(f==='carousel'&&!(p.slidesCopy&&p.slidesCopy.length))data.slidesCopy=[p.visualCopy||'',''];upd(id,data);return}
   if(t.matches('[data-scadd]')){const arr=readSlides(el);arr.push('');el.querySelector('.vis .cs')._k=null;upd(id,{slidesCopy:arr,format:'carousel'}).then(()=>{const ts=el.querySelectorAll('[data-sc]');ts[ts.length-1]?.focus()});return}
   if(t.matches('[data-scrm]')){if(!arm(t,'Remove','Click to remove'))return;const arr=readSlides(el);arr.splice(+t.dataset.scrm,1);el.querySelector('.vis .cs')._k=null;upd(id,{slidesCopy:arr});return}
@@ -529,11 +585,11 @@ function openStatus(anchor,id){const p=posts.get(id);
   openMenu(anchor,[...ST.map(s=>({v:s.k,label:s.k,sub:s.hint,sw:`<span class="sw" style="background:var(--panel)"><span class="dot" style="--c:${s.c}"></span></span>`,on:p.status===s.k})),{v:null,label:'No status',sw:'<span class="sw" style="border:1.5px dashed var(--line)"></span>',on:!p.status}],
    v=>{const x=posts.get(id);if(!x||(x.status||null)===v)return;const data={status:v};if(v!=='All Good'&&x.exported)data.exported=false;upd(id,data);log('status',x,{from:x.status||'',to:v||''})})}
 function openPeople(anchor,id,slot){const p=posts.get(id);
-  openMenu(anchor,[...SLOT_PEOPLE.map(n=>({v:n,label:n,sub:PEOPLE[n].role,sw:`<span class="sw r" style="background:${PEOPLE[n].c}">${PEOPLE[n].code}</span>`,on:p[slot]===n})),{v:null,label:'Nobody',sw:'<span class="sw r" style="background:#c4c4cc"></span>',on:!p[slot]}],
+  openMenu(anchor,[...slotPeople().map(n=>({v:n,label:n,sub:PEOPLE[n].role,sw:`<span class="sw r" style="background:${PEOPLE[n].c}">${esc(PEOPLE[n].code)}</span>`,on:p[slot]===n})),{v:null,label:'Nobody',sw:'<span class="sw r" style="background:#c4c4cc"></span>',on:!p[slot]}],
    v=>{const x=posts.get(id);if(!x||(x[slot]||null)===v)return;upd(id,{[slot]:v});log('person',x,{slot,from:x[slot]||'',to:v||''})})}
 const mineCount=k=>[...posts.values()].filter(p=>brandOf(p)===k).length;
 $('projBtn').onclick=e=>{e.stopPropagation();openMenu($('projBtn'),Object.entries(BRANDS).map(([k,b])=>({v:k,label:b.name,sub:mineCount(k)+' contents',sw:`<span class="sw" style="background:var(--pri);color:var(--onpri);font-size:8.5px;font-weight:700">${b.ini}</span>`,on:k===brand})),
-  v=>{if(v===brand)return;brand=v;ls.set('cb.brand',v);filt=null;lastOrder=null;if(view==='activity')markSeen();renderAll()})};
+  v=>{if(v===brand)return;sEdit=null;brand=v;ls.set('cb.brand',v);filt=null;lastOrder=null;if(view==='activity')markSeen();renderAll()})};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePop();$('lb').classList.add('hide')}
   if(!$('lb').classList.contains('hide')){if(e.key==='ArrowRight')lbGo(1);if(e.key==='ArrowLeft')lbGo(-1)}});
 
@@ -545,11 +601,11 @@ $('lbP').onclick=()=>lbGo(-1);$('lbN').onclick=()=>lbGo(1);$('lbC').onclick=()=>
 $('lb').addEventListener('click',e=>{if(e.target.id==='lb')$('lb').classList.add('hide')});
 
 // to-do + activity
-function waits(){const out={Nabila:[],Kiki:[],Nanda:[],Rinesa:[]};
+function waits(){const out={};teamNames().forEach(n=>out[n]=[]);
   for(const p of mine()){if((p.date||'').slice(0,7)!==month&&p.status!=='Banking')continue;if(!matchQ(p))continue;const s=stOf(p);const w=s.who(p);if(w&&out[w])out[w].push({p,task:s.task,s})}
   for(const k in out)out[k].sort((a,b)=>cmp(a.p,b.p));return out}
-function renderTodo(){const w=waits();const order=[me,...Object.keys(PEOPLE).filter(n=>n!==me)].filter(n=>PEOPLE[n]);
-  $('todo').innerHTML=order.map(n=>{const items=w[n];return `<div class="tcol${n===me?' mine':''}"><h3>${av(n)}${n===me?'You ('+n+')':n}<small>${items.length}</small></h3>${items.length?items.map(({p,task,s})=>{const d=parse(p.date);return `<button class="titem" data-open="${esc(p.id)}"><span class="dot" style="--c:${s.c}"></span><span><b>${esc(p.topic||'Untitled')}</b><em>${esc(task)} · ${d.getDate()} ${MON[d.getMonth()].slice(0,3)}</em></span></button>`}).join(''):'<p class="empty">Nothing waiting.</p>'}</div>`}).join('');
+function renderTodo(){const w=waits();const tn=teamNames();const order=[...(tn.includes(me)?[me]:[]),...tn.filter(n=>n!==me)];
+  $('todo').innerHTML=order.map(n=>{const items=w[n];return `<div class="tcol${n===me?' mine':''}"><h3>${av(n)}${n===me?'You ('+esc(n)+')':esc(n)}<small>${items.length}</small></h3>${items.length?items.map(({p,task,s})=>{const d=parse(p.date);return `<button class="titem" data-open="${esc(p.id)}"><span class="dot" style="--c:${s.c}"></span><span><b>${esc(p.topic||'Untitled')}</b><em>${esc(task)} · ${d.getDate()} ${MON[d.getMonth()].slice(0,3)}</em></span></button>`}).join(''):'<p class="empty">Nothing waiting.</p>'}</div>`}).join('');
   $('todoN').textContent=me&&w[me]?(w[me].length||''):''}
 function actText(a){const t='\u201c'+(a.topic||'Untitled')+'\u201d';switch(a.kind){
   case'status':return `${a.to?'set '+a.to:'cleared the status'} on ${t}`;
@@ -561,30 +617,84 @@ function actText(a){const t='\u201c'+(a.topic||'Untitled')+'\u201d';switch(a.kin
   case'exported':return `marked ${t} as exported`;case'unexported':return `marked ${t} as not exported`;
   case'new':return `added ${t}`;case'deleted':return `deleted ${t}`;default:return `changed ${t}`}}
 const myActs=()=>acts.filter(a=>(a.brand||'dcc')===brand);
-function renderAct(){const list=myActs();const pa=n=>PEOPLE[n]?av(n):'<span class="av" style="background:#c4c4cc">?</span>';
+function renderAct(){const list=myActs();const pa=n=>av(n||'?');
   $('act').innerHTML=list.length?list.map(a=>`<button class="${a.at>lastSeen&&a.by!==me?'new':''}" data-open="${esc(a.postId)}">${pa(a.by)}<span><b>${esc(a.by)}</b> ${esc(actText(a))}</span><time>${esc(stamp(a.at))}</time></button>`).join(''):'<p class="empty" style="padding:16px">No changes yet.</p>';
   const n=list.filter(a=>a.at>lastSeen&&a.by!==me).length;$('actN').textContent=view==='activity'?'':(n||'')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openPost(b.dataset.open)});
-function openPost(id){const p=posts.get(id);if(!p){toast('That content was deleted.');return}
+function openPost(id){if(!id){location.hash='summary';return}const p=posts.get(id);if(!p){toast('That content was deleted.');return}
   filt=null;q='';$('q').value='';if(brandOf(p)!==brand){brand=brandOf(p);ls.set('cb.brand',brand)}
   if(p.date.slice(0,7)!==month){month=p.date.slice(0,7);ls.set('cb.month',month)}
   lastOrder=null;if(location.hash==='#slides')renderAll();else location.hash='slides';
   setTimeout(()=>{const el=document.getElementById('s-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}},150)}
 
-async function newPost(date){if(!db)return;const list=mine().filter(x=>x.date===date);
+async function newPost(date){if(!db||ro)return;const list=mine().filter(x=>x.date===date);
   const data={brand,topic:'New topic',date,order:list.length,status:null,copy:'Nabila',visual:'Kiki',platform:brand==='dcc'?'All DCC social media':'All ARNet social media',postType:'',format:'single',caption:'',visualCopy:'',slidesCopy:[],extra:[],shots:[],exported:false,createdAt:Date.now(),updatedAt:Date.now(),updatedBy:by()};
   try{const ref=await db.collection('posts').add(data);log('new',{id:ref.id,topic:data.topic,date,brand});filt=null;month=date.slice(0,7);ls.set('cb.month',month);lastOrder=null;if(location.hash!=='#slides')location.hash='slides';
     setTimeout(()=>{const el=document.getElementById('s-'+ref.id);if(el){el.scrollIntoView({block:'start'});const i=el.querySelector('[data-f=topic]');i.focus();i.select()}},500)}catch(er){toast('Could not add: '+(er.message||er.code))}}
 $('newBtn').onclick=()=>newPost(today.slice(0,7)===month?today:month+'-01');
 
-function setView(){view=(location.hash||'#calendar').slice(1);if(!VIEWS[view])view='calendar';
+function setView(){sEdit=null;view=(location.hash||'#calendar').slice(1);if(!VIEWS[view])view='calendar';
   Object.keys(VIEWS).forEach(v=>$('v-'+v).classList.toggle('hide',v!==view));
   document.querySelectorAll('.nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===view));
   if(view==='activity')markSeen();scrollTo(0,0);renderAll()}
 addEventListener('hashchange',setView);
-function shiftMonth(d){const [y,m]=month.split('-').map(Number);const x=new Date(y,m-1+d,1);month=x.getFullYear()+'-'+pad(x.getMonth()+1);ls.set('cb.month',month);lastOrder=null;renderAll()}
+function shiftMonth(d){sEdit=null;const [y,m]=month.split('-').map(Number);const x=new Date(y,m-1+d,1);month=x.getFullYear()+'-'+pad(x.getMonth()+1);ls.set('cb.month',month);lastOrder=null;renderAll()}
 $('prevM').onclick=()=>shiftMonth(-1);$('nextM').onclick=()=>shiftMonth(1);
-let rT;function renderAll(){renderHead();renderCal();renderSlides();renderTodo();renderAct()}
+let rT;function renderAll(){renderHead();renderCal();renderSlides();renderTodo();renderAct();renderSummary()}
+
+// ---- summary ----
+const PILLARS=['Product','Fact','Poll','UGC','Event','Award'];
+const FORMATS=['Video','Carousel','Single Image','Event: Pictures','Polling'];
+function pillarOf(p){const t=p.topic||'';if(!t.includes(':'))return'Other';const pre=t.split(':')[0].toLowerCase();
+  if(/product/.test(pre))return'Product';if(/fact/.test(pre))return'Fact';if(/poll/.test(pre))return'Poll';if(/ugc|user/.test(pre))return'UGC';if(/event|day ?\d/.test(pre))return'Event';if(/award/.test(pre))return'Award';return'Other'}
+function formatOf(p){const t=(p.postType||'').toLowerCase();if(/video|animation|reel/.test(t))return'Video';if(/carou?s/.test(t))return'Carousel';if(/poll/.test(t))return'Polling';if(/picture|photo/.test(t))return'Event: Pictures';if(/single|image/.test(t))return'Single Image';return t?p.postType.trim():'Not set'}
+const productOf=p=>(p.topic||'').replace(/^[^:]*:\s*/,'').trim()||'Untitled';
+function tally(items,keys){const m=new Map(keys.map(k=>[k,0]));items.forEach(k=>m.set(k,(m.get(k)||0)+1));const out=[...m].map(([label,value])=>({label,value}));return keys.length?out:out.sort((a,b)=>b.value-a.value||a.label.localeCompare(b.label))}
+const SECS=[['pillars','Content pillar breakdown'],['formats','Formats'],['global','Global audience'],['globalProducts','Global product content'],['us','US audience'],['usProducts','US product content']];
+function autoSummary(){const list=monthPosts(month).filter(p=>p.status!=='Banking');const aud=a=>list.filter(p=>(p.audience||'Global')===a);
+  return{total:list.length,sections:{pillars:tally(list.map(pillarOf),PILLARS),formats:tally(list.map(formatOf),FORMATS),
+    global:tally(aud('Global').map(pillarOf),PILLARS),globalProducts:tally(aud('Global').filter(p=>pillarOf(p)==='Product').map(productOf),[]),
+    us:tally(aud('US').map(pillarOf),PILLARS),usProducts:tally(aud('US').filter(p=>pillarOf(p)==='Product').map(productOf),[])}}}
+const sumKey=()=>brand+':'+month;
+function effective(){const a=autoSummary();const o=summaries.get(sumKey())||{};const secs={};
+  for(const [k] of SECS){const ov=o.sections&&o.sections[k];secs[k]=ov?{rows:ov.rows,edited:ov}:{rows:a.sections[k],edited:null}}
+  return{total:o.total?{value:o.total.value,edited:o.total}:{value:a.total,edited:null},secs,auto:a}}
+let sEdit=null;
+const sumOf=rows=>rows.reduce((t,r)=>t+(Number(r.value)||0),0);
+function renderSummary(){const box=$('summary');if(!box||sEdit)return;const e=effective();const ml=MON[+month.slice(5)-1];
+  const ed=x=>x?`<span class="edited">Edited by ${esc(x.by||'someone')}</span>`:'';
+  const card=(k,title)=>{const sc=e.secs[k];const n=sumOf(sc.rows);const rows=sc.rows.filter(r=>k.endsWith('Products')?r.value:true);
+    return `<div class="scard"><div class="sch"><h3>${esc(title)}</h3><span class="n">${n} post${n===1?'':'s'}</span>${ed(sc.edited)}<button class="sedit" data-sedit="${k}">Edit</button></div>
+      <div class="srows">${rows.length?rows.map(r=>`<div class="srow${Number(r.value)?'':' zero'}"><span>${esc(r.label)}</span><b>${Number(r.value)||'-'}</b></div>`).join(''):'<div class="srow zero"><span>Nothing yet</span></div>'}</div></div>`};
+  box.innerHTML=`<div class="sumtop"><div class="big"><small>Total posts in ${esc(ml)}</small><div class="row1"><b>${Number(e.total.value)||0}</b>${ed(e.total.edited)}<span style="flex:1"></span><button class="sedit" data-sedit="total">Edit</button></div><small style="font-weight:500">Banked content isn't counted.</small></div>
+    <div style="display:flex;align-items:flex-end"><button class="btn" id="copySum">Copy as text</button></div></div>
+    <div class="sgrid">${SECS.map(([k,t])=>card(k,t)).join('')}</div>
+    <p class="shint">How it's counted: pillar comes from the start of each topic (Product:, Fact:, Poll:, Event:, UGC:, Award:), format from Type of post, and audience from the Global / US switch on each content. Product names come from the text after "Product:".</p>`}
+function sumText(){const e=effective();const ml=MON[+month.slice(5)-1];const L=[];L.push(`Total posts in ${ml}: ${e.total.value} posts`,'');
+  for(const [k,t] of SECS){const rows=e.secs[k].rows.filter(r=>k.endsWith('Products')?r.value:true);L.push(`${t}: ${sumOf(e.secs[k].rows)} posts`);rows.forEach(r=>L.push(`- ${r.label}: ${Number(r.value)||'-'}`));L.push('')}
+  return BRANDS[brand].name+'\n'+L.join('\n').trim()}
+function editCard(k){const e=effective();const box=$('summary');
+  if(k==='total'){sEdit={k,rows:null};const el=box.querySelector('.big');el.innerHTML=`<small>Total posts in ${esc(MON[+month.slice(5)-1])}</small><div class="serow"><input class="v" type="number" min="0" id="tv" value="${Number(e.total.value)||0}" style="width:110px;font-size:22px;font-weight:700"></div>
+      <div class="sbtns"><button class="btn dark sm" data-ssave>Save</button><button class="btn sm" data-scancel>Cancel</button>${e.total.edited?'<button class="btn sm" data-sauto>Use automatic ('+e.auto.total+')</button>':''}</div>`;return}
+  sEdit={k,rows:e.secs[k].rows.map(r=>({...r}))};const cardEl=box.querySelector(`[data-sedit="${k}"]`).closest('.scard');
+  const draw=()=>{cardEl.querySelector('.srows').innerHTML=sEdit.rows.map((r,i)=>`<div class="serow"><input class="l" data-i="${i}" data-w="label" value="${esc(r.label)}" aria-label="Label"><input class="v" type="number" min="0" data-i="${i}" data-w="value" value="${Number(r.value)||0}" aria-label="Count"><button data-srm="${i}" aria-label="Remove row">×</button></div>`).join('')+
+    `<div class="sbtns"><button class="btn sm" data-sadd>+ Add row</button><span style="flex:1"></span><button class="btn sm" data-scancel>Cancel</button>${e.secs[k].edited?'<button class="btn sm" data-sauto>Use automatic</button>':''}<button class="btn dark sm" data-ssave>Save</button></div>`};
+  sEdit.draw=draw;draw();cardEl.querySelector('.sedit').classList.add('hide')}
+async function saveSummary(k,value){const cur=JSON.parse(JSON.stringify(summaries.get(sumKey())||{sections:{},total:null}));cur.sections=cur.sections||{};
+  if(k==='total')cur.total=value===null?null:{value,by:me,at:Date.now()};else if(value===null)delete cur.sections[k];else cur.sections[k]={rows:value,by:me,at:Date.now()};
+  summaries.set(sumKey(),cur);sEdit=null;renderSummary();
+  try{await API('PUT','/api/summaries/'+encodeURIComponent(sumKey()),{sections:cur.sections,total:cur.total});log('edit',{id:'',topic:'Summary '+MON[+month.slice(5)-1],date:month+'-01',brand},{field:k==='total'?'summary total':'summary'})}catch(er){toast('Could not save: '+er.message)}}
+$('summary').addEventListener('input',e=>{const t=e.target;if(sEdit&&sEdit.rows&&t.dataset.w){const r=sEdit.rows[+t.dataset.i];r[t.dataset.w]=t.dataset.w==='value'?Math.max(0,Number(t.value)||0):t.value}});
+$('summary').addEventListener('click',async e=>{const t=e.target;
+  if(t.id==='copySum'){try{await navigator.clipboard.writeText(sumText());t.textContent='Copied';setTimeout(()=>t.textContent='Copy as text',1500)}catch{toast('Copy didn\u2019t work in this browser.')}return}
+  if(ro)return;
+  const ed=t.closest('[data-sedit]');if(ed&&!sEdit){editCard(ed.dataset.sedit);return}
+  if(!sEdit)return;
+  if(t.matches('[data-sadd]')){sEdit.rows.push({label:'',value:1});sEdit.draw();sEdit.rows.length&&$('summary').querySelector(`input[data-i="${sEdit.rows.length-1}"]`)?.focus();return}
+  if(t.matches('[data-srm]')){sEdit.rows.splice(+t.dataset.srm,1);sEdit.draw();return}
+  if(t.matches('[data-scancel]')){sEdit=null;renderSummary();return}
+  if(t.matches('[data-sauto]')){saveSummary(sEdit.k,null);return}
+  if(t.matches('[data-ssave]')){if(sEdit.k==='total')saveSummary('total',Math.max(0,Number($('tv').value)||0));else saveSummary(sEdit.k,sEdit.rows.filter(r=>String(r.label).trim()).map(r=>({label:String(r.label).trim(),value:Number(r.value)||0})))}});
 const soon=()=>{clearTimeout(rT);rT=setTimeout(renderAll,60)};
 
 function markSeen(){lastSeen=Date.now();if(me)API('POST','/api/me',{lastSeen}).catch(()=>{})}
@@ -617,7 +727,8 @@ const assets={async upload(blob){return API('POST','/api/images',blob,blob.type|
 let since=0,syncing=false,syncT=null;
 async function sync(){if(syncing)return;syncing=true;
   try{const d=await API('GET','/api/sync?since='+since);
-    const first=!loaded;me=d.me.name;role=d.me.role;if(first)lastSeen=d.me.lastSeen||0;
+    const first=!loaded;me=d.me.name;role=d.me.role;ro=d.me.kind==='viewer';document.body.classList.toggle('ro',ro);if(first)lastSeen=d.me.lastSeen||0;
+    if(d.team)setTeam(d.team);for(const x of d.summaries||[])summaries.set(x.key,x.data);
     for(const p of d.posts){if(busy(p.id))continue;if(p.deleted)posts.delete(p.id);else posts.set(p.id,p)}
     for(const c of d.comments)commentsById.set(c.id,c);regroup();
     if(d.activity.length){const known=new Set(acts.map(a=>a.id));const fresh=d.activity.filter(a=>!known.has(a.id));
@@ -631,9 +742,10 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 // ---- sign-in ----
 let pick=null;
-$('loginWho').innerHTML=Object.entries(PEOPLE).map(([n,p])=>`<button type="button" data-n="${n}" aria-pressed="false">${av(n)}<span>${n}<small>${p.role}</small></span></button>`).join('');
+function drawLoginWho(names){$('loginWho').innerHTML=names.map(n=>{const p=PEOPLE[n]||personInfo(n);return `<button type="button" data-n="${esc(n)}" aria-pressed="false">${av(n)}<span>${esc(n)}<small>${esc(p.role)}</small></span></button>`}).join('')}
+drawLoginWho(Object.keys(BASE));
 $('loginWho').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;pick=b.dataset.n;$('loginWho').querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('pw').focus()};
-function showGate(){$('gate').classList.remove('hide');if(!inviteToken)API('GET','/api/setup').then(r=>{if(r.needed){$('loginForm').classList.add('hide');$('setupForm').classList.remove('hide');if(!r.hasCode)$('setErr').textContent='The SETUP_CODE secret is not added in Cloudflare yet. Add it, then reload this page.'}}).catch(()=>{})}
+function showGate(){$('gate').classList.remove('hide');API('GET','/api/people').then(l=>{if(l.length){l.forEach(u=>{if(!PEOPLE[u.name])PEOPLE[u.name]=personInfo(u.name,u.kind)});drawLoginWho(l.map(u=>u.name))}}).catch(()=>{});if(!inviteToken)API('GET','/api/setup').then(r=>{if(r.needed){$('loginForm').classList.add('hide');$('setupForm').classList.remove('hide');if(!r.hasCode)$('setErr').textContent='The SETUP_CODE secret is not added in Cloudflare yet. Add it, then reload this page.'}}).catch(()=>{})}
 $('setupForm').onsubmit=async e=>{e.preventDefault();$('setErr').textContent='';
   if($('spw1').value!==$('spw2').value){$('setErr').textContent='The two passwords don\u2019t match.';return}
   try{await API('POST','/api/setup',{code:$('scode').value,password:$('spw1').value});$('scode').value=$('spw1').value=$('spw2').value='';
@@ -648,13 +760,21 @@ $('inviteForm').onsubmit=async e=>{e.preventDefault();$('invErr').textContent=''
     $('inviteForm').classList.add('hide');$('loginForm').classList.remove('hide');await sync();loop()}catch(er){$('invErr').textContent=er.message}};
 
 // ---- team access (admin) ----
-async function openTeam(){$('teamModal').classList.remove('hide');$('ulist').innerHTML='<p class="empty">Loading…</p>';
+let apKind='viewer';
+$('addPerson').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{apKind=b.dataset.kind;$('addPerson').querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('addPerson').onsubmit=async e=>{e.preventDefault();$('apErr').textContent='';const name=$('apName').value.trim();if(!name){$('apErr').textContent='Type a name first.';return}
+  try{const r=await API('POST','/api/users',{name,kind:apKind});$('apName').value='';await openTeam();sync();
+    const row=[...$('ulist').querySelectorAll('.urow')].find(x=>x.dataset.u===r.name);if(row)showLink(row,r.link)}catch(er){$('apErr').textContent=er.message}};
+function showLink(row,link){row.querySelector('.lk')?.remove();row.insertAdjacentHTML('beforeend',`<div class="lk"><input readonly value="${esc(link)}" aria-label="Invite link"><button class="btn sm dark" data-copy>Copy</button></div>`)}
+async function openTeam(){$('teamModal').classList.remove('hide');if(!$('ulist').children.length)$('ulist').innerHTML='<p class="empty">Loading…</p>';
   try{const us=await API('GET','/api/users');
-    $('ulist').innerHTML=us.map(u=>`<div class="urow" data-u="${esc(u.name)}">${av(u.name)}<span class="nm">${esc(u.name)}<small>${u.hasPassword?'Has a password':'Not set up yet'}${u.inviteOpen?' · invite link open':''}</small></span><button class="btn sm" data-inv="${esc(u.name)}">${u.hasPassword?'Reset link':'Invite link'}</button></div>`).join('')}
+    $('ulist').innerHTML=us.map(u=>`<div class="urow" data-u="${esc(u.name)}">${av(u.name)}<span class="nm">${esc(u.name)}<small>${u.role==='admin'?'Admin':u.kind==='viewer'?'Viewer':'Team member'} · ${u.hasPassword?'has a password':'not set up yet'}${u.inviteOpen?' · invite link open':''}</small></span><button class="btn sm" data-inv="${esc(u.name)}">${u.hasPassword?'Reset link':'Invite link'}</button>${u.role==='admin'?'':`<button class="rm" data-rmu="${esc(u.name)}">Remove</button>`}</div>`).join('')}
   catch(er){$('ulist').innerHTML='<p class="gerr">'+esc(er.message)+'</p>'}}
 $('ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-inv]');if(b){const row=b.closest('.urow');b.disabled=true;
-    try{const r=await API('POST','/api/users/'+b.dataset.inv+'/invite');row.querySelector('.lk')?.remove();row.insertAdjacentHTML('beforeend',`<div class="lk"><input readonly value="${esc(r.link)}" aria-label="Invite link"><button class="btn sm dark" data-copy>Copy</button></div>`)}
+    try{const r=await API('POST','/api/users/'+encodeURIComponent(b.dataset.inv)+'/invite');showLink(row,r.link)}
     catch(er){toast(er.message)}finally{b.disabled=false}return}
+  const rm=e.target.closest('[data-rmu]');if(rm){if(rm.dataset.arm!=='1'){rm.dataset.arm='1';rm.textContent='Click again to remove';rm.classList.add('warn');setTimeout(()=>{rm.dataset.arm='';rm.textContent='Remove';rm.classList.remove('warn')},3000);return}
+    try{await API('DELETE','/api/users/'+encodeURIComponent(rm.dataset.rmu));toast(rm.dataset.rmu+' no longer has access.');await openTeam();sync()}catch(er){toast(er.message)}return}
   const c=e.target.closest('[data-copy]');if(c){const inp=c.previousElementSibling;try{await navigator.clipboard.writeText(inp.value);c.textContent='Copied'}catch{inp.select()}}});
 $('teamClose').onclick=()=>$('teamModal').classList.add('hide');
 $('teamModal').addEventListener('click',e=>{if(e.target.id==='teamModal')$('teamModal').classList.add('hide')});
