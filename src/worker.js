@@ -1,7 +1,6 @@
 // Content board: API, sign-in and file serving, running on Cloudflare Workers.
 // On first run it creates its own tables, the four team accounts and the December sample month.
 import SEED from './seed.json';
-const PEOPLE = ['Nabila', 'Kiki', 'Nanda', 'Rinesa'];
 const DAY = 86400000;
 const SESSION_DAYS = 30;
 const MAX_IMAGE = 1900000;
@@ -23,11 +22,16 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS activity (id TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS activity_at ON activity(at)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)',
+  'CREATE TABLE IF NOT EXISTS summaries (k TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)',
 ];
 let ready = false;
 async function ensureSetup(env) {
   if (ready) return;
   await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
+  // Columns added after the first version; adding one twice just fails quietly.
+  for (const q of ["ALTER TABLE users ADD COLUMN kind TEXT NOT NULL DEFAULT 'team'", 'ALTER TABLE users ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0']) {
+    try { await env.DB.prepare(q).run(); } catch {}
+  }
   await env.IMG.prepare('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL, created_at INTEGER NOT NULL)').run();
   const seeded = await env.DB.prepare("SELECT v FROM meta WHERE k = 'seeded'").first();
   if (!seeded) {
@@ -66,8 +70,8 @@ async function startSession(env, name) {
 async function currentUser(req, env) {
   const token = cookieOf(req, 'cb_s');
   if (!token) return null;
-  const row = await env.DB.prepare('SELECT u.name, u.role, u.last_seen FROM sessions s JOIN users u ON u.name = s.name WHERE s.token = ? AND s.expires > ?').bind(token, now()).first();
-  return row ? { name: row.name, role: row.role, lastSeen: row.last_seen, token } : null;
+  const row = await env.DB.prepare('SELECT u.name, u.role, u.kind, u.last_seen FROM sessions s JOIN users u ON u.name = s.name WHERE s.token = ? AND s.expires > ?').bind(token, now()).first();
+  return row ? { name: row.name, role: row.role, kind: row.kind || 'team', lastSeen: row.last_seen, token } : null;
 }
 async function readJson(req) {
   try { const d = await req.json(); return d && typeof d === 'object' ? d : {}; } catch { return {}; }
@@ -75,7 +79,7 @@ async function readJson(req) {
 const rowOut = r => Object.assign(JSON.parse(r.data), { id: r.id, updatedAt: r.updated_at }, r.deleted ? { deleted: true } : {});
 
 // Fields a client may store on a post; anything else is dropped.
-const POST_FIELDS = ['brand', 'topic', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'visualCopy', 'slidesCopy', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
+const POST_FIELDS = ['brand', 'audience', 'topic', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'visualCopy', 'slidesCopy', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
 function cleanPost(d) {
   const o = {};
   for (const k of POST_FIELDS) if (k in d) o[k] = d[k];
@@ -86,17 +90,24 @@ async function api(req, env, url, user) {
   const path = url.pathname;
   const m = req.method;
 
+  if (user.kind === 'viewer' && m !== 'GET' && path !== '/api/me' && path !== '/api/logout')
+    return err('You can look at the board but not change it.', 403);
+
   if (path === '/api/sync' && m === 'GET') {
     const since = Math.max(0, Number(url.searchParams.get('since')) || 0);
     const t = now();
-    const [p, c, a] = await env.DB.batch([
+    const [p, c, a, tm, sm] = await env.DB.batch([
       env.DB.prepare('SELECT id, data, updated_at, deleted FROM posts WHERE updated_at > ?').bind(since),
       env.DB.prepare('SELECT id, data, updated_at FROM comments WHERE updated_at > ?').bind(since),
       env.DB.prepare('SELECT id, at, data FROM activity WHERE at > ? ORDER BY at DESC LIMIT 200').bind(since),
+      env.DB.prepare('SELECT name, role, kind FROM users ORDER BY created_at, rowid'),
+      env.DB.prepare('SELECT k, data, updated_at FROM summaries WHERE updated_at > ?').bind(since),
     ]);
     return json({
       now: t,
-      me: { name: user.name, role: user.role, lastSeen: user.lastSeen },
+      me: { name: user.name, role: user.role, kind: user.kind, lastSeen: user.lastSeen },
+      team: tm.results.map(u => ({ name: u.name, role: u.role, kind: u.kind || 'team' })),
+      summaries: sm.results.map(r => ({ key: r.k, data: JSON.parse(r.data), updatedAt: r.updated_at })),
       posts: p.results.map(rowOut),
       comments: c.results.map(rowOut),
       activity: a.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, at: r.at })),
@@ -127,6 +138,17 @@ async function api(req, env, url, user) {
       await env.DB.prepare('UPDATE posts SET deleted = 1, updated_at = ? WHERE id = ?').bind(t, id).run();
       return json({ ok: true });
     }
+  }
+
+  mm = path.match(/^\/api\/summaries\/([a-z]{2,10}:\d{4}-\d{2})$/);
+  if (mm && m === 'PUT') {
+    const b = await readJson(req);
+    const d = { sections: b.sections && typeof b.sections === 'object' ? b.sections : {}, total: b.total ?? null, by: user.name };
+    const text = JSON.stringify(d);
+    if (text.length > 60000) return err('That summary is too long.');
+    const t = now();
+    await env.DB.prepare('INSERT INTO summaries (k, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at').bind(mm[1], text, t).run();
+    return json({ ok: true, updatedAt: t });
   }
 
   if (path === '/api/comments' && m === 'POST') {
@@ -190,16 +212,41 @@ async function api(req, env, url, user) {
 
   if (path === '/api/users' && m === 'GET') {
     if (user.role !== 'admin') return err('Only the admin can see this.', 403);
-    const r = await env.DB.prepare('SELECT name, role, pw_hash IS NOT NULL AS has_pw, invite_expires FROM users').all();
-    return json(r.results.map(u => ({ name: u.name, role: u.role, hasPassword: !!u.has_pw, inviteOpen: !!u.invite_expires && u.invite_expires > now() })));
+    const r = await env.DB.prepare('SELECT name, role, kind, pw_hash IS NOT NULL AS has_pw, invite_expires FROM users ORDER BY created_at, rowid').all();
+    return json(r.results.map(u => ({ name: u.name, role: u.role, kind: u.kind || 'team', hasPassword: !!u.has_pw, inviteOpen: !!u.invite_expires && u.invite_expires > now() })));
   }
-  mm = path.match(/^\/api\/users\/(\w+)\/invite$/);
-  if (mm && m === 'POST') {
-    if (user.role !== 'admin') return err('Only the admin can do this.', 403);
-    if (!PEOPLE.includes(mm[1])) return err('Unknown person.', 404);
+  if (path === '/api/users' && m === 'POST') {
+    if (user.role !== 'admin') return err('Only the admin can add people.', 403);
+    const b = await readJson(req);
+    const name = String(b.name || '').replace(/\s+/g, ' ').trim();
+    const kind = b.kind === 'team' ? 'team' : 'viewer';
+    if (!/^[\p{L}][\p{L} .'-]{0,29}$/u.test(name)) return err('Use a name of 1 to 30 letters (spaces, dots and dashes are fine).');
+    const clash = await env.DB.prepare('SELECT name FROM users WHERE lower(name) = lower(?)').bind(name).first();
+    if (clash) return err('Someone called ' + clash.name + ' is already on the board.');
     const token = randomId(24);
-    await env.DB.prepare('UPDATE users SET invite_token = ?, invite_expires = ? WHERE name = ?').bind(token, now() + 7 * DAY, mm[1]).run();
-    return json({ link: url.origin + '/?invite=' + token });
+    await env.DB.prepare('INSERT INTO users (name, role, kind, invite_token, invite_expires, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(name, 'member', kind, token, now() + 7 * DAY, now()).run();
+    return json({ name, kind, link: url.origin + '/?invite=' + token });
+  }
+  mm = path.match(/^\/api\/users\/([^/]{1,90})(\/invite)?$/);
+  if (mm && (m === 'POST' || m === 'DELETE')) {
+    if (user.role !== 'admin') return err('Only the admin can do this.', 403);
+    let name;
+    try { name = decodeURIComponent(mm[1]); } catch { return err('Unknown person.', 404); }
+    const target = await env.DB.prepare('SELECT name, role FROM users WHERE name = ?').bind(name).first();
+    if (!target) return err('Unknown person.', 404);
+    if (m === 'POST' && mm[2]) {
+      const token = randomId(24);
+      await env.DB.prepare('UPDATE users SET invite_token = ?, invite_expires = ? WHERE name = ?').bind(token, now() + 7 * DAY, name).run();
+      return json({ link: url.origin + '/?invite=' + token });
+    }
+    if (m === 'DELETE' && !mm[2]) {
+      if (target.role === 'admin') return err('The admin account can\'t be removed.');
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM sessions WHERE name = ?').bind(name),
+        env.DB.prepare('DELETE FROM users WHERE name = ?').bind(name),
+      ]);
+      return json({ ok: true });
+    }
   }
 
   return err('Not found', 404);
@@ -222,6 +269,10 @@ async function publicApi(req, env, url) {
     await env.DB.prepare('UPDATE users SET fails = 0, lock_until = 0 WHERE name = ?').bind(name).run();
     const token = await startSession(env, name);
     return json({ ok: true }, 200, { 'set-cookie': sessionCookie(token, SESSION_DAYS * 86400) });
+  }
+  if (path === '/api/people' && req.method === 'GET') {
+    const r = await env.DB.prepare('SELECT name, kind FROM users WHERE pw_hash IS NOT NULL ORDER BY created_at, rowid').all();
+    return json(r.results.map(u => ({ name: u.name, kind: u.kind || 'team' })));
   }
   if (path === '/api/setup') {
     const admin = await env.DB.prepare("SELECT pw_hash, lock_until FROM users WHERE name = 'Kiki'").first();
