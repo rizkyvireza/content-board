@@ -568,6 +568,38 @@ mark.cmt.flash{animation:mflash 1.4s ease}
 .bf-rich a{color:#1155cc}
 body.ro .rbox{cursor:default}
 </style>
+<style>
+.sft{gap:8px;align-items:center}
+.dupc,.delc{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border-radius:99px;font:600 12.5px Inter,sans-serif;cursor:pointer}
+.dupc{border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.dupc:hover{background:var(--hover)}
+.dupc:disabled{opacity:.6;cursor:wait}
+.del.delc{border:1px solid light-dark(#f5c2c0,rgba(220,38,38,.45));background:light-dark(#fdeceb,rgba(220,38,38,.14));color:light-dark(#c62828,#ff8a80)}
+.del.delc:hover{background:#dc2626;border-color:#dc2626;color:#fff}
+.del.delc.warn{background:#dc2626;border-color:#dc2626;color:#fff}
+.slide{position:relative}
+.slide.flash{animation:cflash 1.6s ease}
+.rfab{position:absolute;z-index:9;height:34px;width:34px;padding:0;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;overflow:hidden;white-space:nowrap;transition:width .15s ease}
+.rfab svg{width:17px;height:17px;flex:none;color:#e07b12}
+.rfab span{display:none;font:600 12.5px Inter,sans-serif}
+.rfab:hover{background:light-dark(#fff4e8,#3a2a1a);border-color:#f2b46d;transform:scale(1.08)}
+.rfab.hide{display:none}
+.icmt{position:absolute;right:8px;bottom:8px;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:0;border-radius:99px;background:rgba(17,17,20,.78);color:#fff;font:600 12px Inter,sans-serif;opacity:0;transition:opacity .12s;cursor:pointer}
+.icmt svg{width:14px;height:14px}
+.shot:hover .icmt,.icmt:focus-visible{opacity:1}
+.icmt:hover{background:#e07b12}
+@media (hover:none){.icmt{opacity:1}}
+.ibadge{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:0;border-radius:99px;background:#f08a24;color:#fff;font:700 11.5px Inter,sans-serif;cursor:pointer}
+.ibadge svg{width:12px;height:12px}
+.ibadge.hide{display:none}
+.shot.flash img{animation:sflash 1.6s ease}
+@keyframes sflash{0%,45%{box-shadow:0 0 0 3px #f08a24}100%{box-shadow:0 0 0 3px transparent}}
+.cimgq{display:flex;align-items:center;gap:8px;margin:4px 0 2px}
+.cimgq img{height:48px;width:auto;max-width:90px;border-radius:6px;object-fit:cover;background:var(--panel)}
+.cimgq span{font-size:12px;font-weight:600;color:var(--ink2)}
+.cm .c[data-image]{cursor:pointer}
+body.ro .dupc,body.ro .icmt,body.ro .rfab{display:none!important}
+</style>
 <section id="v-mail" class="hide"><div class="fbar" id="mfolderBar" data-fkind="mail"></div><div class="mlay"><nav class="mlist" id="mlist" aria-label="Email drafts"></nav><div id="mmain"></div></div></section>
 <div class="modal hide" id="histModal"><div class="box wide"><h2>Version history</h2><p>A version is kept every time someone edits after a 10-minute break, and before every restore.</p><div class="vlist" id="vlist"></div><div class="vprev hide" id="vprev"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn dark sm hide" data-vrestore id="vrestore">Restore this version</button><button class="btn sm" id="histClose">Close</button></div></div></div>
 <section id="v-summary" class="hide"><div id="summary"></div></section>
@@ -663,7 +695,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CHECK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>';
 const EYE='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-const I={folder:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',pen:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg>',copyimg:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><circle cx="13" cy="13" r="1.5"/><path d="m22 18-3-3-6 6"/></svg>',ext:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',cal:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>',
+const I={dup:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',trash:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',folder:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',pen:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg>',copyimg:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/><circle cx="13" cy="13" r="1.5"/><path d="m22 18-3-3-6 6"/></svg>',ext:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',cal:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>',
  globe:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
  type:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>',
  msg:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>'};
@@ -793,7 +825,7 @@ function slideHTML(p){return `<article class="slide" id="s-${esc(p.id)}" data-id
      <div class="rbox" data-rk="visualCopy" data-ph="Headline and text that go on the design"></div><div class="cs"></div></div></div>
     <div class="col"><div class="lab">Caption<button type="button" class="mini" data-cpt="caption" data-tip="Copy as plain text, ready to paste into LinkedIn or Instagram">Copy text</button></div><div class="rbox" data-rk="caption" data-ph="Caption"></div><div class="extra cs"></div><button class="btn sm" data-addx style="align-self:flex-start">+ Caption version</button></div></div>
    <div class="cm hide"><div data-clist style="display:flex;flex-direction:column;gap:8px"></div><form data-cform><textarea placeholder="Write a comment. Type @ to mention someone" aria-label="Comment"></textarea><button class="btn dark sm">Send</button></form></div>
-   <div class="sft"><button class="del" data-del>Delete content</button></div></div></article>`}
+   <div class="sft"><button type="button" class="dupc" data-dup data-tip="Make a copy of this content right below it, pictures included">${I.dup}Duplicate</button><button type="button" class="del delc" data-del data-tip="Delete this content">${I.trash}<span>Delete</span></button></div></div></article>`}
 function setVal(el,v){if(document.activeElement!==el&&el.value!==(v??''))el.value=v??''}
 function patchSlide(el,p,no){const s=stOf(p);
   el.classList.toggle('exp',!!p.exported);
@@ -804,7 +836,7 @@ function patchSlide(el,p,no){const s=stOf(p);
   const x=el.querySelector('[data-exp]');x.classList.toggle('on',!!p.exported);x.innerHTML=p.exported?CHECK+'Exported':'Not exported';x.title=p.exported?'Click to mark as not exported':'Click to mark as exported';
   el.querySelectorAll('input,textarea').forEach(i=>{if(!i.closest('form'))i.readOnly=ro});el.querySelector('[data-f=date]').disabled=ro;
   const sk=JSON.stringify(p.shots||[]);if(el._sk!==sk){el._sk=sk;const arr=p.shots||[];
-    el.querySelector('.shots').innerHTML=arr.length?arr.map((s,i)=>`<div class="shot"><img src="${esc(srcOf(s))}" alt="Visual ${i+1}" data-i="${i}" loading="lazy"><button class="x" data-rm="${i}">Remove</button></div>`).join(''):'<div class="noshot" style="flex:1">No screenshots yet. Add or drop images here.</div>'}
+    el.querySelector('.shots').innerHTML=arr.length?arr.map((s,i)=>`<div class="shot"><img src="${esc(srcOf(s))}" alt="Visual ${i+1}" data-i="${i}" loading="lazy"><button class="x" data-rm="${i}">Remove</button><button type="button" class="icmt" data-icmt="${i}" data-tip="Comment on this visual">${SV(IC.cmt)}<span>Comment</span></button><button type="button" class="ibadge hide" data-ib="${i}" data-tip="Open comments on this visual"></button></div>`).join(''):'<div class="noshot" style="flex:1">No screenshots yet. Add or drop images here.</div>'}
   el.querySelector('.upl').classList.toggle('hide',!assets);
   {const sl=el.querySelector('.srcl');const sk=p.source||'';if(sl._k!==sk){sl._k=sk;sl.innerHTML=srcUrls(sk).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(u)}">${I.ext}<span>Open ${esc(hostOf(u))}</span></a>`).join('')}}
   el.querySelectorAll('[data-aud]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.aud===(p.audience||'Global')));
@@ -819,7 +851,8 @@ function patchSlide(el,p,no){const s=stOf(p);
   const cl=comments.get(p.id)||[];const tops=cl.filter(c=>!c.replyTo||!cl.some(x=>x.id===c.replyTo));
   const open=tops.filter(c=>!c.done).length;{const cb=el.querySelector('[data-cmt]');cb.innerHTML=I.msg+(tops.length?'Comments'+(open?`<span class="n">${open}</span>`:'<span class="n ok">✓</span>'):'Comment');cb.setAttribute('aria-expanded',!el.querySelector('.cm').classList.contains('hide'))}
   const list=el.querySelector('[data-clist]');const lk=cl.map(c=>c.id+(c.done?1:0)+(c.seen?1:0)).join()+teamNames().join();if(list._k!==lk&&!list.contains(document.activeElement)){list._k=lk;
-    list.innerHTML=tops.map(c=>threadHTML(c,cl,c.anchor?` data-anchor="${esc(c.anchor)}"`:'')).join('')||'<p class="empty">No comments yet. Select words in a text box and click Comment to pin one to them.</p>'}}
+    list.innerHTML=tops.map(c=>threadHTML(c,cl,c.anchor?` data-anchor="${esc(c.anchor)}"`:c.image?` data-image="${esc(c.image)}"`:'')).join('')||'<p class="empty">No comments yet. Select words in a text box or hover a visual to comment on it.</p>'}
+  {const ic={};for(const c of tops)if(c.image&&!c.done)ic[c.image]=(ic[c.image]||0)+1;const arr=p.shots||[];el.querySelectorAll('.shots .shot').forEach((sh,i)=>{const b=sh.querySelector('.ibadge');if(!b||!arr[i])return;const n=ic[srcOf(arr[i])]||0;b.innerHTML=n?I.msg+n:'';b.classList.toggle('hide',!n)})}}
 // ---- comment threads (shared by contents and emails) ----
 const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function mentionsIn(text){const l=String(text||'').toLowerCase();return Object.keys(PEOPLE).filter(n=>l.includes('@'+n.toLowerCase()))}
@@ -829,7 +862,7 @@ function fmtText(t){let h=esc(t);const names=Object.keys(PEOPLE).sort((a,b)=>b.l
 function threadHTML(c,cl,extra){const reps=cl.filter(r=>r.replyTo===c.id);
   const state=c.done?`<span class="dn2">${CHECK} Done by ${esc(c.doneBy||'someone')}, ${esc(stamp(c.doneAt||c.at))}</span>`:c.seen?`<span class="sn2">${EYE} Seen by ${esc(c.seenBy||'someone')}, ${esc(stamp(c.seenAt||c.at))} · working on it</span>`:'';
   return `<div class="c${c.done?' done':''}${c.seen&&!c.done?' seen':''}" data-cid="${esc(c.id)}"${extra||''}><div class="cbtns"><button class="tick${c.done?' on':''}" data-done="${esc(c.id)}" aria-label="${c.done?'Reopen':'Mark as done and closed'}" data-tip="${c.done?'Reopen this comment':'Done and closed'}">${CHECK}</button><button class="eye${c.seen?' on':''}" data-seen="${esc(c.id)}" aria-label="${c.seen?'Unmark seen':'Seen, working on it'}" data-tip="${c.seen?'Unmark seen':'Seen, working on it'}">${EYE}</button></div>
-    <div class="bd"><div class="hd"><b>${esc(c.by)}</b><time>${esc(stamp(c.at))}</time>${state}</div>${c.quote?`<blockquote>${esc(c.quote)}</blockquote>`:''}<p>${fmtText(c.text)}</p>
+    <div class="bd"><div class="hd"><b>${esc(c.by)}</b><time>${esc(stamp(c.at))}</time>${state}</div>${c.image?`<div class="cimgq"><img src="${esc(c.image)}" alt="" loading="lazy"><span>${esc(c.quote||'Visual')}</span></div>`:c.quote?`<blockquote>${esc(c.quote)}</blockquote>`:''}<p>${fmtText(c.text)}</p>
     ${reps.map(r=>`<div class="rep"><div class="hd"><b>${esc(r.by)}</b><time>${esc(stamp(r.at))}</time></div><p>${fmtText(r.text)}</p></div>`).join('')}
     <button class="rlink" data-reply="${esc(c.id)}">Reply</button><form class="rform hide" data-rto="${esc(c.id)}"><textarea placeholder="Write a reply. Type @ to mention someone" aria-label="Reply"></textarea><button class="btn sm dark">Reply</button></form></div></div>`}
 function findComment(id){for(const l of comments.values()){const c=l.find(x=>x.id===id);if(c)return c}return null}
@@ -885,6 +918,9 @@ $('slides').addEventListener('click',e=>{const t=e.target;const el=t.closest('.s
   const cpt=t.closest('[data-cpt]');if(cpt){copyPlain(p,cpt.dataset.cpt,cpt);return}
   const thr=t.closest('.cm .c[data-anchor]');if(thr&&!t.closest('button,textarea,form,a')){flashMark(el,thr.dataset.anchor);return}
   if(t.closest('[data-pcancel]')){cancelRPending();return}
+  const icB=t.closest('[data-icmt]');if(icB){if(ro)return;const i=+icB.dataset.icmt;const sh=(p.shots||[])[i];if(!sh)return;deactivateRich();if(rPending)cancelRPending();rPending={postId:id,kind:'image',image:srcOf(sh),quote:'Visual '+(i+1)};el.querySelector('.cm').classList.remove('hide');el.querySelector('[data-cmt]').setAttribute('aria-expanded','true');showRCompose(el);return}
+  const ibB=t.closest('[data-ib]');if(ibB){const sh=(p.shots||[])[+ibB.dataset.ib];if(sh)flashImageThread(el,srcOf(sh));return}
+  const thI=t.closest('.cm .c[data-image]');if(thI&&!t.closest('button,textarea,form,a')){flashShot(el,p,thI.dataset.image);return}
   if(ro&&!t.closest('[data-cmt],[data-brief]')&&!t.matches('img[data-i]'))return;
   const circ=t.closest('[data-slot]');if(circ)return openPeople(circ,id,circ.dataset.slot);
   if(t.closest('[data-st]'))return openStatus(t.closest('[data-st]'),id);
@@ -902,9 +938,10 @@ $('slides').addEventListener('click',e=>{const t=e.target;const el=t.closest('.s
   const rl=t.closest('[data-reply]');if(rl){const f=rl.nextElementSibling;f.classList.toggle('hide');if(!f.classList.contains('hide'))f.querySelector('textarea').focus();return}
   const dn=t.closest('[data-done]');if(dn){toggleComment(dn.dataset.done,'done');return}
   const sn=t.closest('[data-seen]');if(sn){toggleComment(sn.dataset.seen,'seen');return}
-  if(t.matches('[data-del]')){if(!arm(t,'Delete content','Click again to delete'))return;db.doc('posts/'+id).delete().then(()=>log('deleted',p)).catch(er=>toast('Could not delete: '+(er.message||er.code)))}});
+  const dupB=t.closest('[data-dup]');if(dupB){dupPost(p,dupB);return}
+  const delB=t.closest('[data-del]');if(delB){if(!armDel(delB))return;db.doc('posts/'+id).delete().then(()=>log('deleted',p)).catch(er=>toast('Could not delete: '+(er.message||er.code)))}});
 $('slides').addEventListener('submit',e=>{e.preventDefault();const f=e.target;const el=f.closest('.slide');
-  if(f.matches('.pcomp')){const text=f.querySelector('textarea').value.trim();if(!text||!rPending)return;const rp=rPending;sendComment(rp.postId,text,{anchor:rp.id,quote:rp.quote}).then(()=>{rPending=null;f.remove();paintMarks()}).catch(er=>toast('Could not send: '+(er.message||er.code)));return}const ta=f.querySelector('textarea');const text=ta.value.trim();if(!text||!db)return;const p=posts.get(el.dataset.id);
+  if(f.matches('.pcomp')){const text=f.querySelector('textarea').value.trim();if(!text||!rPending)return;const rp=rPending;sendComment(rp.postId,text,rp.kind==='image'?{image:rp.image,quote:rp.quote}:{anchor:rp.id,quote:rp.quote}).then(()=>{rPending=null;f.remove();paintMarks()}).catch(er=>toast('Could not send: '+(er.message||er.code)));return}const ta=f.querySelector('textarea');const text=ta.value.trim();if(!text||!db)return;const p=posts.get(el.dataset.id);
   const replyTo=f.dataset.rto||null;
   sendComment(p.id,text,replyTo?{replyTo}:{}).then(()=>{ta.value='';if(replyTo)f.classList.add('hide')}).catch(er=>toast('Could not send: '+(er.message||er.code)))});
 $('slides').addEventListener('dragover',e=>{const v=e.target.closest('.vis');if(v&&assets&&e.dataTransfer.types.includes('Files')){e.preventDefault();v.classList.add('over')}});
@@ -1412,15 +1449,14 @@ rtb.innerHTML=`${rb('undo','Undo (Ctrl+Z)',SV(IC.undo))}${rb('redo','Redo (Ctrl+
   ${rb('bold','Bold (Ctrl+B)',SV(IC.bold))}${rb('italic','Italic (Ctrl+I)',SV(IC.italic))}${rb('underline','Underline (Ctrl+U)',SV(IC.underline))}${rb('strike','Strikethrough',SV(IC.strike))}
   <span class="split">${rb('color','Font color','<span class="cbar"><span class="tt" style="font-size:15px">A</span><i class="rcC"></i></span>')}${rb('colorMenu','More font colors',SV(IC.caret),'caret')}</span>
   <span class="split">${rb('bg','Text highlight color','<span class="cbar">'+SV(IC.hl)+'<i class="rcB"></i></span>')}${rb('bgMenu','More highlight colors',SV(IC.caret),'caret')}</span>${rb('clear','Clear formatting',SV(IC.clear))}<span class="sep"></span>
-  ${rb('ul','Bullets',SV(IC.ul))}${rb('ol','Numbering',SV(IC.ol))}${rb('outdent','Decrease indent',SV(IC.outdent))}${rb('indent','Increase indent',SV(IC.indent))}${rb('link','Link (Ctrl+K)',SV(IC.link))}<span class="sep"></span>
-  ${rb('comment','Comment on the selected words',SV(IC.cmt)+'<span>Comment</span>','wide')}`;
+  ${rb('ul','Bullets',SV(IC.ul))}${rb('ol','Numbering',SV(IC.ol))}${rb('outdent','Decrease indent',SV(IC.outdent))}${rb('indent','Increase indent',SV(IC.indent))}${rb('link','Link (Ctrl+K)',SV(IC.link))}`;
 const RMARKS=['bold','italic','underline','strike','superscript','subscript','textStyle','code'];
 const rInList=()=>red.isActive('bulletList')||red.isActive('orderedList');
 const RCMD={undo:c=>c.undo(),redo:c=>c.redo(),bold:c=>c.toggleBold(),italic:c=>c.toggleItalic(),underline:c=>c.toggleUnderline(),strike:c=>c.toggleStrike(),
   ul:c=>c.toggleBulletList(),ol:c=>c.toggleOrderedList(),indent:c=>rInList()?c.sinkListItem('listItem'):c.indent(),outdent:c=>rInList()?c.liftListItem('listItem'):c.outdent(),
   clear:c=>{RMARKS.forEach(m=>c.unsetMark(m,{extendEmptyMarkRange:true}));return c},color:c=>c.setColor(lastColor),bg:c=>c.setBackgroundColor(lastBg)};
 const rrun=f=>{if(!red)return;f(red.chain().focus()).run()};
-function rSync(){if(!red)return;const act={bold:'bold',italic:'italic',underline:'underline',strike:'strike',ul:'bulletList',ol:'orderedList',link:'link'};
+function rSync(){if(!red)return;placeFab();const act={bold:'bold',italic:'italic',underline:'underline',strike:'strike',ul:'bulletList',ol:'orderedList',link:'link'};
   rtb.querySelectorAll('[data-rcmd]').forEach(b=>{const k=b.dataset.rcmd;if(act[k])b.setAttribute('aria-pressed',red.isActive(act[k]));if(k==='undo')b.disabled=!red.can().undo();if(k==='redo')b.disabled=!red.can().redo()});
   const fs=red.getAttributes('textStyle').fontSize||'';const sel=rtb.querySelector('[data-rsel=size]');if(![...sel.options].some(o=>o.value===fs))sel.add(new Option(fs,fs));sel.value=fs;
   rtb.querySelector('.rcC').style.background=lastColor;rtb.querySelector('.rcB').style.background=lastBg}
@@ -1428,14 +1464,35 @@ function richFlush(){clearTimeout(redT);redT=null;if(!red||!redPost)return;const
   const text=htmlToPlain(html);rSave(redPost,redBox.dataset.rk,html,text)}
 function activateRich(box,ev){if(ro||!window.MailEditor)return;if(redBox===box)return;deactivateRich();const el=box.closest('.slide');const p=posts.get(el.dataset.id);if(!p)return;
   const html=rHtml(p,box.dataset.rk);box.innerHTML='';box.classList.add('on');box.classList.remove('empty');redBox=box;redPost=p.id;
-  red=MailEditor.createMailEditor({element:box,content:html,editable:true,lite:true,placeholder:box.dataset.ph||'',onUpdate:()=>{clearTimeout(redT);redT=setTimeout(richFlush,800)},onSelection:()=>requestAnimationFrame(rSync)});
+  red=MailEditor.createMailEditor({element:box,content:html,editable:true,lite:true,placeholder:box.dataset.ph||'',onUpdate:()=>{clearTimeout(redT);redT=setTimeout(richFlush,800);requestAnimationFrame(placeFab)},onSelection:()=>requestAnimationFrame(rSync)});
   redStart=red.getHTML();box._saved=redStart;box.before(rtb);rtb.classList.remove('hide');
-  red.view.dom.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();rLink(rtb.querySelector('[data-rcmd=link]'))}if(e.key==='Escape')deactivateRich()});
+  red.view.dom.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();rLink(rtb.querySelector('[data-rcmd=link]'))}if(e.key==='Escape')deactivateRich();if((e.ctrlKey||e.metaKey)&&e.altKey&&e.code==='KeyM'){e.preventDefault();rComment()}});
   let pos=null;if(ev){const at=red.view.posAtCoords({left:ev.clientX,top:ev.clientY});if(at)pos=at.pos}
   if(pos!=null)red.chain().focus().setTextSelection(pos).run();else red.commands.focus('end');rSync()}
 function deactivateRich(){if(!red)return;richFlush();const p=posts.get(redPost);const changed=red.getHTML()!==redStart;const box=redBox;
-  red.destroy();red=null;redBox=null;rtb.remove();box.classList.remove('on');box._k=null;if(p){if(changed)log('edit',p,{field:RK_NAME(box.dataset.rk)});paintRich(box.closest('.slide'),posts.get(p.id)||p)}redPost=null}
-document.addEventListener('mousedown',e=>{if(red&&!e.target.closest('.rbox.on,#rtb,#cpop,#fpop,#pop,#tip'))deactivateRich()});
+  red.destroy();red=null;redBox=null;rtb.remove();rfab.remove();rfab.classList.add('hide');box.classList.remove('on');box._k=null;if(p){if(changed)log('edit',p,{field:RK_NAME(box.dataset.rk)});paintRich(box.closest('.slide'),posts.get(p.id)||p)}redPost=null}
+document.addEventListener('mousedown',e=>{if(red&&!e.target.closest('.rbox.on,#rtb,.rfab,#cpop,#fpop,#pop,#tip'))deactivateRich()});
+const rfab=document.createElement('button');rfab.type='button';rfab.className='rfab hide';rfab.innerHTML=SV(IC.cmt)+'<span>Comment</span>';rfab.dataset.tip='Comment on the selected words (Ctrl+Alt+M)';rfab.setAttribute('aria-label','Comment on the selected words');
+rfab.addEventListener('mousedown',e=>e.preventDefault());rfab.addEventListener('click',()=>rComment());
+// floats beside the box being edited, level with the selection, never on top of its text
+function placeFab(){if(!red||!redBox||red.state.selection.empty){rfab.classList.add('hide');return}const el=redBox.closest('.slide');if(!el)return;if(rfab.parentElement!==el)el.append(rfab);
+  rfab.classList.remove('hide');const sr=el.getBoundingClientRect(),br=redBox.getBoundingClientRect();let c;try{c=red.view.coordsAtPos(red.state.selection.from)}catch{c={top:br.top}}
+  const w=rfab.offsetWidth,h=rfab.offsetHeight;const top=Math.max(br.top+4,Math.min(c.top-6,br.bottom-h-4))-sr.top;
+  const right=br.right+10+w<=innerWidth-6;rfab.classList.toggle('left',!right);rfab.style.top=top+'px';rfab.style.left=(right?br.right+10:br.left-w-10)-sr.left+'px'}
+addEventListener('resize',()=>red&&placeFab());
+function flashShot(el,p,src){const i=(p.shots||[]).findIndex(s=>srcOf(s)===src);const sh=el.querySelectorAll('.shots .shot')[i];if(!sh){toast('That visual has been removed.');return}sh.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});sh.classList.remove('flash');void sh.offsetWidth;sh.classList.add('flash')}
+function flashImageThread(el,src){const cm=el.querySelector('.cm');cm.classList.remove('hide');el.querySelector('[data-cmt]').setAttribute('aria-expanded','true');const th=[...cm.querySelectorAll('.c[data-image]')].find(x=>x.dataset.image===src&&!x.classList.contains('done'))||[...cm.querySelectorAll('.c[data-image]')].find(x=>x.dataset.image===src);
+  if(th){th.scrollIntoView({behavior:'smooth',block:'nearest'});th.classList.remove('flash');void th.offsetWidth;th.classList.add('flash')}}
+function armDel(b){if(b.classList.contains('warn'))return true;b.classList.add('warn');const sp=b.querySelector('span');const old=sp.textContent;sp.textContent='Click again to delete';setTimeout(()=>{b.classList.remove('warn');sp.textContent=old},3000);return false}
+// duplicate a content card right below the original; pictures are copied so each card owns its files
+async function dupPost(p,btn){if(ro||!db)return;btn.disabled=true;const old=btn.innerHTML;btn.innerHTML=I.dup+'Duplicating…';
+  try{const shots=[];for(const s of p.shots||[]){if(s&&s.id&&/^[a-f0-9]{24}$/.test(s.id)){const r0=await fetch(srcOf(s),{credentials:'same-origin'});if(!r0.ok)throw new Error('Could not copy a picture');const r=await assets.upload(await r0.blob());shots.push({id:r.id,url:r.url})}else shots.push(s)}
+    const {id,createdAt,updatedAt,updatedBy,deleted,sample,...rest}=p;const clean=h=>h?stripMarks(h):h;
+    const data=Object.assign({},rest,{topic:'Copy of '+(p.topic||'content'),status:null,exported:false,shots,order:(Number(p.order)||0)+0.5,createdAt:Date.now(),
+      captionHtml:clean(p.captionHtml),visualCopyHtml:clean(p.visualCopyHtml),slidesHtml:(p.slidesHtml||[]).map(clean),extra:(p.extra||[]).map(x=>Object.assign({},x,{html:clean(x.html)}))});
+    const ref=await db.collection('posts').add(data);log('new',{id:ref.id,topic:data.topic,date:data.date,brand:data.brand});toast('Duplicated. The copy is right below the original, with no status or comments.');
+    setTimeout(()=>{const n=document.getElementById('s-'+ref.id);if(n){n.scrollIntoView({behavior:'smooth',block:'start'});n.classList.add('flash')}},400)}
+  catch(er){toast('Could not duplicate: '+(er.message||er.code))}finally{btn.disabled=false;btn.innerHTML=old}}
 rtb.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 rtb.addEventListener('change',e=>{const s=e.target.closest('[data-rsel]');if(!s||!red)return;const v=s.value;rrun(c=>v?c.setFontSize(v):c.unsetFontSize())});
 rtb.addEventListener('click',e=>{const b=e.target.closest('[data-rcmd]');if(!b||!red)return;const k=b.dataset.rcmd;
@@ -1443,7 +1500,7 @@ rtb.addEventListener('click',e=>{const b=e.target.closest('[data-rcmd]');if(!b||
   if(k==='colorMenu')return openColors(b,'Font color','Automatic (black)',c=>{if(c){lastColor=c;rrun(x=>x.setColor(c))}else rrun(x=>x.unsetColor())});
   if(k==='bgMenu')return openColors(b,'Highlight color','No highlight',c=>{if(c){lastBg=c;rrun(x=>x.setBackgroundColor(c))}else rrun(x=>x.unsetBackgroundColor())});
   if(k==='link')return rLink(b);
-  if(k==='comment')return rComment()});
+});
 function rLink(btn){if(!red)return;const a=red.getAttributes('link');const {empty}=red.state.selection;
   openForm(btn,`<form><label>Address<input name="href" value="${esc(a.href||'')}" placeholder="https://… or name@company.com"></label>${empty&&!a.href?'<label>Text to show<input name="text" placeholder="Read the article"></label>':''}<div class="fr">${a.href?'<button type="button" class="btn sm" data-unlink>Remove link</button>':''}<button class="btn sm dark">Apply</button></div></form>`,
     fd=>{const href=normUrl(fd.get('href'));closeForm();if(!href)return;if(empty&&!a.href){const text=(fd.get('text')||'').trim()||href;rrun(c=>c.insertContent({type:'text',text,marks:[{type:'link',attrs:{href}}]}))}else rrun(c=>c.extendMarkRange('link').setLink({href}))},
@@ -1454,11 +1511,11 @@ function rComment(){if(!red)return;const {from,to,empty}=red.state.selection;if(
   red.chain().focus().setMark('comment',{id}).run();richFlush();const el=redBox.closest('.slide');rPending={postId:el.dataset.id,id,key:redBox.dataset.rk,quote};paintMarks();
   const cm=el.querySelector('.cm');cm.classList.remove('hide');el.querySelector('[data-cmt]').setAttribute('aria-expanded','true');showRCompose(el);deactivateRich()}
 function showRCompose(el){el.querySelectorAll('.pcomp').forEach(x=>x.remove());if(!rPending||el.dataset.id!==rPending.postId)return;const f=document.createElement('form');f.className='pcomp';
-  f.innerHTML=`<blockquote>${esc(rPending.quote)}</blockquote><textarea placeholder="Comment on these words. Type @ to mention someone" aria-label="Comment on the selected words"></textarea><div class="fr"><button type="button" class="btn sm" data-pcancel>Cancel</button><button class="btn sm dark">Comment</button></div>`;
+  f.innerHTML=`${rPending.kind==='image'?`<div class="cimgq"><img src="${esc(rPending.image)}" alt=""><span>${esc(rPending.quote)}</span></div>`:`<blockquote>${esc(rPending.quote)}</blockquote>`}<textarea placeholder="${rPending.kind==='image'?'Comment on this visual':'Comment on these words'}. Type @ to mention someone" aria-label="Comment"></textarea><div class="fr"><button type="button" class="btn sm" data-pcancel>Cancel</button><button class="btn sm dark">Comment</button></div>`;
   el.querySelector('.cm').prepend(f);f.scrollIntoView({behavior:'smooth',block:'nearest'});f.querySelector('textarea').focus()}
 function unmarkHtml(html,id){const d=new DOMParser().parseFromString('<div>'+(html||'')+'</div>','text/html');d.querySelectorAll(`mark.cmt[data-c="${CSS.escape(id)}"]`).forEach(m=>m.replaceWith(...m.childNodes));return d.body.firstElementChild.innerHTML}
-function cancelRPending(){if(!rPending)return;const {postId,id,key}=rPending;rPending=null;const p=posts.get(postId);
-  if(p){const [h,t]=rGet(p,key);if(h&&h.includes(id))rSave(postId,key,unmarkHtml(h,id),t||'')}document.querySelectorAll('.pcomp').forEach(x=>x.remove());paintMarks()}
+function cancelRPending(){if(!rPending)return;const {postId,id,key,kind}=rPending;rPending=null;const p=posts.get(postId);
+  if(p&&kind!=='image'){const [h,t]=rGet(p,key);if(h&&h.includes(id))rSave(postId,key,unmarkHtml(h,id),t||'')}document.querySelectorAll('.pcomp').forEach(x=>x.remove());paintMarks()}
 // colour every pinned highlight by its comment's state (open = yellow, seen = lavender, done = none)
 function paintMarks(){let css='';for(const l of comments.values())for(const c of l)if(c.anchor&&!c.replyTo)css+=`#ted mark.cmt[data-c="${c.anchor}"],.rbox mark.cmt[data-c="${c.anchor}"]{background:${c.done?'transparent':c.seen?'#e6e1ff':'#ffefb0'};color:inherit}`;
   if(rPending)css+=`.rbox mark.cmt[data-c="${rPending.id}"]{background:#ffefb0}`;let st=$('cmtStyle');if(!st){st=document.createElement('style');st.id='cmtStyle';document.head.append(st)}if(st.textContent!==css)st.textContent=css}

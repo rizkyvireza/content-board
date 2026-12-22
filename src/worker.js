@@ -228,6 +228,8 @@ async function api(req, env, url, user) {
     const anchor = String(b.anchor || '');
     if (/^[\w-]{1,40}$/.test(anchor)) d.anchor = anchor;
     if (b.quote) d.quote = String(b.quote).slice(0, 400);
+    const image = String(b.image || '');
+    if (/^\/(img|seed|_blob)\/[\w.\/-]{1,160}$/.test(image) && !image.includes('..')) d.image = image;
     if (Array.isArray(b.mentions)) d.mentions = b.mentions.map(String).slice(0, 10);
     await env.DB.prepare('INSERT INTO comments (id, post_id, data, updated_at) VALUES (?, ?, ?, ?)').bind(id, postId, JSON.stringify(d), t).run();
     return json(Object.assign(d, { id, updatedAt: t }));
