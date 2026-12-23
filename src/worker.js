@@ -37,7 +37,7 @@ async function ensureSetup(env) {
   if (ready) return;
   await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
   // Columns added after the first version; adding one twice just fails quietly.
-  for (const q of ["ALTER TABLE users ADD COLUMN kind TEXT NOT NULL DEFAULT 'team'", 'ALTER TABLE users ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0']) {
+  for (const q of ["ALTER TABLE users ADD COLUMN kind TEXT NOT NULL DEFAULT 'team'", 'ALTER TABLE users ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE users ADD COLUMN approver INTEGER NOT NULL DEFAULT 0']) {
     try { await env.DB.prepare(q).run(); } catch {}
   }
   await env.IMG.prepare('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL, created_at INTEGER NOT NULL)').run();
@@ -63,6 +63,13 @@ async function ensureSetup(env) {
     await env.DB.batch([
       env.DB.prepare("UPDATE posts SET data = json_set(data, '$.sends', json(?)) WHERE id = 'nov26-email-itw' AND json_extract(data, '$.sends') IS NULL").bind(JSON.stringify(NOV26_SENDS)),
       env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('fix:nov26-sends', ?)").bind(String(now())),
+    ]);
+  }
+  const appr = await env.DB.prepare("SELECT v FROM meta WHERE k = 'fix:approver-rinesa'").first();
+  if (!appr) {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET approver = 1 WHERE name = 'Rinesa'"),
+      env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('fix:approver-rinesa', ?)").bind(String(now())),
     ]);
   }
   ready = true;
@@ -94,8 +101,8 @@ async function startSession(env, name) {
 async function currentUser(req, env) {
   const token = cookieOf(req, 'cb_s');
   if (!token) return null;
-  const row = await env.DB.prepare('SELECT u.name, u.role, u.kind, u.last_seen FROM sessions s JOIN users u ON u.name = s.name WHERE s.token = ? AND s.expires > ?').bind(token, now()).first();
-  return row ? { name: row.name, role: row.role, kind: row.kind || 'team', lastSeen: row.last_seen, token } : null;
+  const row = await env.DB.prepare('SELECT u.name, u.role, u.kind, u.approver, u.last_seen FROM sessions s JOIN users u ON u.name = s.name WHERE s.token = ? AND s.expires > ?').bind(token, now()).first();
+  return row ? { name: row.name, role: row.role, kind: row.kind || 'team', approver: !!row.approver, lastSeen: row.last_seen, token } : null;
 }
 async function readJson(req) {
   try { const d = await req.json(); return d && typeof d === 'object' ? d : {}; } catch { return {}; }
@@ -124,13 +131,13 @@ async function api(req, env, url, user) {
       env.DB.prepare('SELECT id, data, updated_at, deleted FROM posts WHERE updated_at > ?').bind(since),
       env.DB.prepare('SELECT id, data, updated_at FROM comments WHERE updated_at > ?').bind(since),
       env.DB.prepare('SELECT id, at, data FROM activity WHERE at > ? ORDER BY at DESC LIMIT 200').bind(since),
-      env.DB.prepare('SELECT name, role, kind FROM users ORDER BY created_at, rowid'),
+      env.DB.prepare('SELECT name, role, kind, approver FROM users ORDER BY created_at, rowid'),
       env.DB.prepare('SELECT k, data, updated_at FROM summaries WHERE updated_at > ?').bind(since),
     ]);
     return json({
       now: t,
-      me: { name: user.name, role: user.role, kind: user.kind, lastSeen: user.lastSeen },
-      team: tm.results.map(u => ({ name: u.name, role: u.role, kind: u.kind || 'team' })),
+      me: { name: user.name, role: user.role, kind: user.kind, approver: user.approver, lastSeen: user.lastSeen },
+      team: tm.results.map(u => ({ name: u.name, role: u.role, kind: u.kind || 'team', approver: !!u.approver })),
       summaries: sm.results.map(r => ({ key: r.k, data: JSON.parse(r.data), updatedAt: r.updated_at })),
       posts: p.results.map(rowOut),
       comments: c.results.map(rowOut),
@@ -140,6 +147,7 @@ async function api(req, env, url, user) {
 
   if (path === '/api/posts' && m === 'POST') {
     const d = cleanPost(await readJson(req));
+    if (d.status === 'All Good' && !user.approver) d.status = null;
     const id = randomId(10);
     const t = now();
     d.createdAt = t; d.updatedBy = user.name;
@@ -157,10 +165,16 @@ async function api(req, env, url, user) {
       const old = JSON.parse(row.data);
       const raw = await readJson(req);
       const patch = cleanPost(raw);
-      const d = Object.assign({}, old, patch, { updatedBy: user.name });
-      const text = JSON.stringify(d);
-      if (text.length > 900000) return err('This is too long to save. Make it shorter or move large images out.');
-      const ops = [env.DB.prepare('UPDATE posts SET data = ?, updated_at = ? WHERE id = ?').bind(text, t, id)];
+      if (patch.status === 'All Good' && old.status !== 'All Good' && !user.approver) {
+        const ap = await env.DB.prepare("SELECT name FROM users WHERE approver = 1 ORDER BY created_at, rowid").all();
+        const names = ap.results.map(x => x.name);
+        return err('Only ' + (names.length ? names.join(' or ') : 'an approver') + ' can set a content to All Good.', 403);
+      }
+      patch.updatedBy = user.name;
+      const ptext = JSON.stringify(patch);
+      if (ptext.length + row.data.length > 1800000 || ptext.length > 900000) return err('This is too long to save. Make it shorter or move large images out.');
+      // Merge only the fields that changed, in one statement, so two saves arriving together can't undo each other.
+      const ops = [env.DB.prepare('UPDATE posts SET data = json_patch(data, ?), updated_at = ? WHERE id = ?').bind(ptext, t, id)];
       // Keep a version of an email body at most every 10 minutes per person, and always the one before a restore.
       if ('body' in patch && typeof old.body === 'string' && old.body !== patch.body) {
         const last = await env.DB.prepare('SELECT at, by FROM versions WHERE post_id = ? ORDER BY at DESC LIMIT 1').bind(id).first();
@@ -290,12 +304,12 @@ async function api(req, env, url, user) {
   }
 
   if (path === '/api/users' && m === 'GET') {
-    if (user.role !== 'admin') return err('Only the admin can see this.', 403);
-    const r = await env.DB.prepare('SELECT name, role, kind, pw_hash IS NOT NULL AS has_pw, invite_expires FROM users ORDER BY created_at, rowid').all();
-    return json(r.results.map(u => ({ name: u.name, role: u.role, kind: u.kind || 'team', hasPassword: !!u.has_pw, inviteOpen: !!u.invite_expires && u.invite_expires > now() })));
+    if (user.role !== 'admin') return err('Only an admin can see this.', 403);
+    const r = await env.DB.prepare('SELECT name, role, kind, approver, pw_hash IS NOT NULL AS has_pw, invite_expires FROM users ORDER BY created_at, rowid').all();
+    return json(r.results.map(u => ({ name: u.name, role: u.role, kind: u.kind || 'team', approver: !!u.approver, hasPassword: !!u.has_pw, inviteOpen: !!u.invite_expires && u.invite_expires > now() })));
   }
   if (path === '/api/users' && m === 'POST') {
-    if (user.role !== 'admin') return err('Only the admin can add people.', 403);
+    if (user.role !== 'admin') return err('Only an admin can add people.', 403);
     const b = await readJson(req);
     const name = String(b.name || '').replace(/\s+/g, ' ').trim();
     const kind = b.kind === 'team' ? 'team' : 'viewer';
@@ -306,12 +320,42 @@ async function api(req, env, url, user) {
     await env.DB.prepare('INSERT INTO users (name, role, kind, invite_token, invite_expires, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(name, 'member', kind, token, now() + 7 * DAY, now()).run();
     return json({ name, kind, link: url.origin + '/?invite=' + token });
   }
+  mm = path.match(/^\/api\/users\/([^/]{1,90})$/);
+  if (mm && m === 'PATCH') {
+    if (user.role !== 'admin') return err('Only an admin can do this.', 403);
+    let name;
+    try { name = decodeURIComponent(mm[1]); } catch { return err('Unknown person.', 404); }
+    const target = await env.DB.prepare('SELECT name, role, kind, approver FROM users WHERE name = ?').bind(name).first();
+    if (!target) return err('Unknown person.', 404);
+    const b = await readJson(req);
+    const ops = [];
+    if ('role' in b) {
+      const role = b.role === 'admin' ? 'admin' : 'member';
+      if (role === 'admin' && (target.kind || 'team') === 'viewer') return err('Viewers can\'t be admins. Add them as a team member first.');
+      if (role === 'member' && target.role === 'admin') {
+        const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND name != ?").bind(name).first();
+        if (!n.n) return err('There has to be at least one admin. Make someone else admin first.');
+      }
+      ops.push(env.DB.prepare('UPDATE users SET role = ? WHERE name = ?').bind(role, name));
+    }
+    if ('approver' in b) {
+      const on = b.approver ? 1 : 0;
+      if (on && (target.kind || 'team') === 'viewer') return err('Viewers can\'t approve content.');
+      if (!on && target.approver) {
+        const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE approver = 1 AND name != ?').bind(name).first();
+        if (!n.n) return err('Someone has to be able to approve. Give another person approval first.');
+      }
+      ops.push(env.DB.prepare('UPDATE users SET approver = ? WHERE name = ?').bind(on, name));
+    }
+    if (ops.length) await env.DB.batch(ops);
+    return json({ ok: true });
+  }
   mm = path.match(/^\/api\/users\/([^/]{1,90})(\/invite)?$/);
   if (mm && (m === 'POST' || m === 'DELETE')) {
     if (user.role !== 'admin') return err('Only the admin can do this.', 403);
     let name;
     try { name = decodeURIComponent(mm[1]); } catch { return err('Unknown person.', 404); }
-    const target = await env.DB.prepare('SELECT name, role FROM users WHERE name = ?').bind(name).first();
+    const target = await env.DB.prepare('SELECT name, role, approver FROM users WHERE name = ?').bind(name).first();
     if (!target) return err('Unknown person.', 404);
     if (m === 'POST' && mm[2]) {
       const token = randomId(24);
@@ -319,7 +363,11 @@ async function api(req, env, url, user) {
       return json({ link: url.origin + '/?invite=' + token });
     }
     if (m === 'DELETE' && !mm[2]) {
-      if (target.role === 'admin') return err('The admin account can\'t be removed.');
+      if (target.role === 'admin') return err('Admins can\'t be removed. Turn off their admin first.');
+      if (target.approver) {
+        const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE approver = 1 AND name != ?').bind(name).first();
+        if (!n.n) return err('This is the only person who can approve. Give someone else approval first.');
+      }
       await env.DB.batch([
         env.DB.prepare('DELETE FROM sessions WHERE name = ?').bind(name),
         env.DB.prepare('DELETE FROM users WHERE name = ?').bind(name),
