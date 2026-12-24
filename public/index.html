@@ -61,7 +61,8 @@ svg{flex:none}
   <nav class="nav">
     <a href="#calendar" data-v="calendar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>Calendar</a>
     <a href="#slides" data-v="slides"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/></svg>Contents</a>
-    <a href="#mail" data-v="mail"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>Mailchimp</a>
+    <a href="#mail" data-v="mail"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>Newsletters</a>
+    <div class="subnav" aria-label="Newsletters"><a href="#mail/weekly" data-nl="weekly">Weekly Newsletter<small id="nlWn"></small></a><a href="#mail/internal" data-nl="internal">Internal Newsletter<small id="nlIn"></small></a></div>
     <a href="#summary" data-v="summary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Summary</a>
     <a href="#todo" data-v="todo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5l2.5-8Z"/></svg>Waiting on me<span class="n" id="todoN"></span></a>
     <a href="#activity" data-v="activity"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Activity<span class="n" id="actN"></span></a>
@@ -600,11 +601,35 @@ body.ro .rbox{cursor:default}
 .cm .c[data-image]{cursor:pointer}
 body.ro .dupc,body.ro .icmt,body.ro .rfab{display:none!important}
 </style>
-<section id="v-mail" class="hide"><div class="fbar" id="mfolderBar" data-fkind="mail"></div><div class="mlay"><nav class="mlist" id="mlist" aria-label="Email drafts"></nav><div id="mmain"></div></div></section>
+<style>
+.subnav{display:flex;flex-direction:column;gap:1px;margin:-2px 0 4px 29px;border-left:1px solid var(--line);padding-left:8px}
+.subnav a{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;color:var(--mute);text-decoration:none;font-size:13.5px;font-weight:600}
+.subnav a:hover{background:var(--hover);color:var(--ink)}
+.subnav a[aria-current]{background:var(--panel);color:var(--ink)}
+.subnav small{margin-left:auto;font-size:11.5px;color:var(--mute);font-weight:600}
+.nlswitch{display:inline-flex;gap:4px;background:var(--panel);border-radius:12px;padding:4px;margin-bottom:14px}
+.nlswitch a{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:9px;color:var(--ink2);text-decoration:none;font-weight:600;font-size:13.5px}
+.nlswitch a[aria-current=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.nlswitch small{background:var(--line);border-radius:99px;padding:0 7px;font-size:11.5px;line-height:19px}
+.nltag{display:inline-block;margin-top:5px;font-size:11px;font-weight:700;line-height:1;padding:4px 8px;border-radius:99px;letter-spacing:.01em}
+.nltag.weekly{background:light-dark(#e7f0ff,rgba(66,133,244,.18));color:light-dark(#1f5fbf,#9cc2ff)}
+.nltag.internal{background:light-dark(#efe8ff,rgba(139,92,246,.2));color:light-dark(#6d3fd1,#c4b0ff)}
+.srow .nltag{margin:0 0 0 4px;vertical-align:1px}
+.tfilt{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.tfilt .fmt button small,.fchip small{opacity:.65;font-weight:600}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{display:inline-flex;align-items:center;gap:5px;width:auto;height:30px;padding:0 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font:600 12.5px Inter,sans-serif;cursor:pointer}
+.fchip:hover{color:var(--ink);background:var(--hover)}
+.fchip[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+#actKinds{margin:-4px 0 14px}
+.afilt select{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:7px 10px;font-size:14px;color:var(--ink)}
+.act button.st{box-shadow:inset 3px 0 0 var(--acc)}
+</style>
+<section id="v-mail" class="hide"><nav class="nlswitch" id="nlSwitch" aria-label="Newsletter type"></nav><div class="fbar" id="mfolderBar" data-fkind="mail"></div><div class="mlay"><nav class="mlist" id="mlist" aria-label="Newsletter drafts"></nav><div id="mmain"></div></div></section>
 <div class="modal hide" id="histModal"><div class="box wide"><h2>Version history</h2><p>A version is kept every time someone edits after a 10-minute break, and before every restore.</p><div class="vlist" id="vlist"></div><div class="vprev hide" id="vprev"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn dark sm hide" data-vrestore id="vrestore">Restore this version</button><button class="btn sm" id="histClose">Close</button></div></div></div>
 <section id="v-summary" class="hide"><div id="summary"></div></section>
-<section id="v-todo" class="hide"><div class="tgrid" id="todo"></div></section>
-<section id="v-activity" class="hide"><div class="afilt"><label>Day <input type="date" id="actDay" aria-label="Show one day"></label><button class="btn sm" id="actAll">All days</button><span id="actCount" class="empty"></span></div><div class="act"><div id="act"></div></div></section>
+<section id="v-todo" class="hide"><div class="tfilt" id="todoFilt"></div><div class="tgrid" id="todo"></div></section>
+<section id="v-activity" class="hide"><div class="afilt"><label>Day <input type="date" id="actDay" aria-label="Show one day"></label><button class="btn sm" id="actAll">All days</button><label>Who <select id="actWho" aria-label="Show changes by"></select></label><span id="actCount" class="empty"></span></div><div class="fchips" id="actKinds" role="group" aria-label="Show only"></div><div class="act"><div id="act"></div></div></section>
 </main>
 </div>
 
@@ -782,13 +807,13 @@ async function movePost(id,date,idx){
   if(old!==date)log('date',p,{from:old,to:date})}
 
 // header
-const VIEWS={calendar:'Calendar',slides:'Contents',mail:'Mailchimp',summary:'Summary',todo:'Waiting on me',activity:'Activity'};
+const VIEWS={calendar:'Calendar',slides:'Contents',mail:'Newsletters',summary:'Summary',todo:'Waiting on me',activity:'Activity'};
 function renderHead(){const mp=monthPosts(month);const ml=MON[+month.slice(5)-1]+' '+month.slice(0,4);
   $('projName').textContent=BRANDS[brand].name;$('projIc').textContent=BRANDS[brand].ini;
-  $('title').textContent=VIEWS[view];$('mLabel').textContent=ml;
+  $('title').textContent=view==='mail'?NLT[nlType]:VIEWS[view];$('mLabel').textContent=ml;
   const ex=mp.filter(p=>p.exported).length;
-  $('sub').textContent=!loaded&&db?'Loading the board…':view==='mail'?BRANDS[brand].name+' · '+mineEmails().filter(p=>(p.date||'').slice(0,7)===month).length+' email drafts in '+ml:view==='summary'?BRANDS[brand].name+' · '+ml+'. Counts update by themselves; use Edit to fine-tune any part.':view==='todo'?'What each person needs to do in '+ml+'.':view==='activity'?'Every change and comment on '+BRANDS[brand].name+', newest first.':BRANDS[brand].name+' · '+mp.length+' contents · '+ex+' exported';
-  const showTabs=view==='calendar'||view==='slides';$('tabs').classList.toggle('hide',!showTabs);$('folderBar').classList.toggle('hide',!showTabs);renderFolder($('folderBar'));if(view==='mail')renderFolder($('mfolderBar'));$('newBtn').classList.toggle('hide',!(showTabs||view==='mail'));$('newBtn').lastChild.textContent=view==='mail'?'Email':'Content';$('acts').classList.remove('hide');
+  $('sub').textContent=!loaded&&db?'Loading the board…':view==='mail'?'Newsletters · '+BRANDS[brand].name+' · '+monthEmails().length+' draft'+(monthEmails().length===1?'':'s')+' in '+ml:view==='summary'?BRANDS[brand].name+' · '+ml+'. Counts update by themselves; use Edit to fine-tune any part.':view==='todo'?'What each person needs to do in '+ml+'.':view==='activity'?'Every change and comment on '+BRANDS[brand].name+', newest first.':BRANDS[brand].name+' · '+mp.length+' contents · '+ex+' exported';
+  const showTabs=view==='calendar'||view==='slides';$('tabs').classList.toggle('hide',!showTabs);$('folderBar').classList.toggle('hide',!showTabs);renderFolder($('folderBar'));if(view==='mail')renderFolder($('mfolderBar'));$('newBtn').classList.toggle('hide',!(showTabs||view==='mail'));$('newBtn').lastChild.textContent=view==='mail'?NLT[nlType]:'Content';$('acts').classList.remove('hide');
   const cnt={};mp.forEach(p=>cnt[p.status||'']=(cnt[p.status||'']||0)+1);
   $('tabs').innerHTML=`<button data-f="*" aria-pressed="${filt===null}">All<span class="ct">${mp.length}</span></button>`+[...ST,NONE].map(s=>`<button data-f="${esc(s.k)}" aria-pressed="${filt===s.k}"><span class="dot" style="--c:${s.c}"></span>${esc(s.k||'No status')}<span class="ct">${cnt[s.k]||0}</span></button>`).join('');
   $('sample').innerHTML=mp.some(p=>p.sample)&&showTabs?'<p class="sample">Sample month, imported from the December 2026 deck so the team can try the board. Real use starts in January.</p>':'';
@@ -998,16 +1023,27 @@ $('lb').addEventListener('click',e=>{if(e.target.id==='lb')$('lb').classList.add
 // to-do + activity
 function waits(){const out={};teamNames().forEach(n=>out[n]=[]);
   for(const p of mine()){if((p.date||'').slice(0,7)!==month&&p.status!=='Banking')continue;if(!matchQ(p))continue;const s=stOf(p);const w=s.who(p);if(w&&out[w])out[w].push({p,task:s.task,s})}
-  for(const p of mineEmails()){if((p.date||'').slice(0,7)!==month)continue;const s=stOf(p);const w=s.who(p);if(w&&out[w])out[w].push({p,task:s.task+' (email)',s})}
+  for(const p of mineEmails()){if((p.date||'').slice(0,7)!==month)continue;const s=stOf(p);const w=s.who(p);if(w&&out[w])out[w].push({p,task:s.task,s})}
   for(const [pid,cl] of comments){const p=posts.get(pid);if(!p||brandOf(p)!==brand)continue;
+    // a mention belongs to the month of the content or newsletter it is on
+    if(isEmail(p)?(p.date||'').slice(0,7)!==month:((p.date||'').slice(0,7)!==month&&p.status!=='Banking')||!matchQ(p))continue;
     for(const c of cl){const top=c.replyTo?cl.find(x=>x.id===c.replyTo)||c:c;if(top.done||top.seen)continue;
       for(const n of (c.mentions||mentionsIn(c.text)))if(out[n]&&n!==c.by&&!out[n].some(x=>x.cid===top.id))out[n].push({p,task:'Mentioned by '+c.by,s:{c:'#00bbca',k:''},cid:top.id,note:c.text})}}
-  for(const k in out)out[k].sort((a,b)=>cmp(a.p,b.p));return out}
-function renderTodo(){const w=waits();const tn=teamNames();const order=[...(tn.includes(me)?[me]:[]),...tn.filter(n=>n!==me)];
-  $('todo').innerHTML=order.map(n=>{const items=w[n];return `<div class="tcol${n===me?' mine':''}"><h3>${av(n)}${n===me?'You ('+esc(n)+')':esc(n)}<small>${items.length}</small></h3>${items.length?items.map(({p,task,s,note})=>{const d=parse(p.date);return `<button class="titem" data-open="${esc(p.id)}"><span class="dot" style="--c:${s.c}"></span><span><b>${isEmail(p)?'✉ ':''}${esc(titleOf(p))}</b><em class="tmeta"><span class="tact" style="--c:${s.c}">${esc(task)}</span>${d.getDate()} ${MON[d.getMonth()].slice(0,3)}</em>${note?`<em class="tnote">“${esc(note.slice(0,90))}”</em>`:''}</span></button>`}).join(''):'<p class="empty">Nothing waiting.</p>'}</div>`}).join('');
-  $('todoN').textContent=me&&w[me]?(w[me].length||''):''}
+  for(const k in out){out[k].forEach(x=>{x.kind=isEmail(x.p)?'nl':'content';x.act=x.cid?'Mentions':x.task});out[k].sort((a,b)=>cmp(a.p,b.p))}return out}
+let todoF=Object.assign({type:'all',acts:[]},ls.get('cb.todoF')||{});
+const TODO_ACTS=['Write the copy','Review copy','Revise the copy','Make the visual','Review the visual','Revise the visual','Export','Reschedule','Mentions'];
+function renderTodo(){const w0=waits();const tn=teamNames();const order=[...(tn.includes(me)?[me]:[]),...tn.filter(n=>n!==me)];
+  const byType=x=>todoF.type==='all'||x.kind===todoF.type;const all=Object.values(w0).flat().filter(byType);
+  const cnt={};for(const x of all)cnt[x.act]=(cnt[x.act]||0)+1;
+  const ty=Object.values(w0).flat();const tc={all:ty.length,content:ty.filter(x=>x.kind==='content').length,nl:ty.filter(x=>x.kind==='nl').length};
+  $('todoFilt').innerHTML=`<span class="fmt" role="group" aria-label="Show">${[['all','All'],['content','Content'],['nl','Newsletters']].map(([k,l])=>`<button type="button" data-tt="${k}" aria-pressed="${todoF.type===k}">${l} <small>${tc[k]}</small></button>`).join('')}</span>
+    <span class="fchips" role="group" aria-label="Filter by action">${TODO_ACTS.map(a=>{const on=todoF.acts.includes(a);const n=cnt[a]||0;return n||on?`<button type="button" class="fchip" data-ta="${esc(a)}" aria-pressed="${on}">${esc(a)} <small>${n}</small></button>`:''}).join('')}</span>${todoF.acts.length?'<button type="button" class="btn sm" data-tclear>Clear filter</button>':''}`;
+  const keep=x=>byType(x)&&(!todoF.acts.length||todoF.acts.includes(x.act));const w={};for(const n in w0)w[n]=w0[n].filter(keep);
+  $('todo').innerHTML=order.map(n=>{const items=w[n]||[];return `<div class="tcol${n===me?' mine':''}"><h3>${av(n)}${n===me?'You ('+esc(n)+')':esc(n)}<small>${items.length}</small></h3>${items.length?items.map(({p,task,s,note})=>{const d=parse(p.date);return `<button class="titem" data-open="${esc(p.id)}"><span class="dot" style="--c:${s.c}"></span><span><b>${esc(titleOf(p))}</b>${isEmail(p)?nlTag(p):''}<em class="tmeta"><span class="tact" style="--c:${s.c}">${esc(task)}</span>${d.getDate()} ${MON[d.getMonth()].slice(0,3)}</em>${note?`<em class="tnote">“${esc(note.slice(0,90))}”</em>`:''}</span></button>`}).join(''):`<p class="empty">${(w0[n]||[]).length?'Nothing matches the filter.':'Nothing waiting.'}</p>`}</div>`}).join('');
+  $('todoN').textContent=me&&w0[me]?(w0[me].length||''):''}
+$('todoFilt').addEventListener('click',e=>{const t=e.target.closest('[data-tt]');const a=e.target.closest('[data-ta]');if(t)todoF.type=t.dataset.tt;else if(a){const v=a.dataset.ta;todoF.acts=todoF.acts.includes(v)?todoF.acts.filter(x=>x!==v):[...todoF.acts,v]}else if(e.target.closest('[data-tclear]'))todoF.acts=[];else return;ls.set('cb.todoF',todoF);renderTodo()});
 function actText(a){const t='\u201c'+(a.topic||'Untitled')+'\u201d';switch(a.kind){
-  case'status':return `${a.to?'set '+a.to:'cleared the status'} on ${t}`;
+  case'status':return a.from&&a.to?`changed the status of ${t} from ${a.from} to ${a.to}`:a.to?`set ${t} to ${a.to}`:`cleared the status of ${t}${a.from?' (was '+a.from+')':''}`;
   case'person':return `put ${a.to||'nobody'} on the ${a.slot} of ${t}`;
   case'date':{const f=parse(a.from),g=parse(a.to);return `moved ${t} from ${f.getDate()} ${MON[f.getMonth()].slice(0,3)} to ${g.getDate()} ${MON[g.getMonth()].slice(0,3)}`}
   case'comment':return `commented on ${t}: ${a.text||''}`;case'cdone':return `marked a comment on ${t} as done`;case'cseen':return `saw a comment on ${t} and is working on it`;
@@ -1016,7 +1052,9 @@ function actText(a){const t='\u201c'+(a.topic||'Untitled')+'\u201d';switch(a.kin
   case'exported':return `marked ${t} as exported`;case'unexported':return `marked ${t} as not exported`;
   case'new':return `added ${t}`;case'deleted':return `deleted ${t}`;default:return `changed ${t}`}}
 const myActs=()=>acts.filter(a=>(a.brand||'dcc')===brand);
-const actCache=new Map();let actLoading=null,actDay='';
+const actCache=new Map();let actLoading=null,actDay='',actKind='all',actWho='';
+const ACT_GROUPS=[['status','Status changes'],['comment','Comments'],['edit','Edits'],['date','Date moves'],['person','People'],['visual','Visuals & export'],['add','Added & deleted']];
+const ACT_G=k=>k==='status'?'status':['comment','cdone','cseen'].includes(k)?'comment':k==='edit'?'edit':k==='date'?'date':k==='person'?'person':['shots','exported','unexported'].includes(k)?'visual':['new','deleted'].includes(k)?'add':'edit';
 const ymdOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 function renderAct(){const live=myActs();const n=live.filter(a=>a.at>lastSeen&&a.by!==me).length;$('actN').textContent=view==='activity'?'':(n||'');
   if(view!=='activity')return;
@@ -1025,11 +1063,17 @@ function renderAct(){const live=myActs();const n=live.filter(a=>a.at>lastSeen&&a
   const byId=new Map();for(const a of [...actCache.get(month),...live])byId.set(a.id,a);
   let list=[...byId.values()].filter(a=>(a.brand||'dcc')===brand&&ymdOf(a.at).slice(0,7)===month).sort((a,b)=>b.at-a.at);
   if(actDay)list=list.filter(a=>ymdOf(a.at)===actDay);
+  const kc={};for(const a of list){const g=ACT_G(a.kind);kc[g]=(kc[g]||0)+1}const people=[...new Set(list.map(a=>a.by).filter(Boolean))].sort();
+  $('actKinds').innerHTML=[['all','All',list.length],...ACT_GROUPS.map(([k,l])=>[k,l,kc[k]||0])].map(([k,l,n])=>k==='all'||n||actKind===k?`<button type="button" class="fchip" data-ak="${k}" aria-pressed="${actKind===k}">${l} <small>${n}</small></button>`:'').join('');
+  $('actWho').innerHTML='<option value="">Everyone</option>'+people.map(n=>`<option${n===actWho?' selected':''}>${esc(n)}</option>`).join('')+(actWho&&!people.includes(actWho)?`<option selected>${esc(actWho)}</option>`:'');
+  if(actKind!=='all')list=list.filter(a=>ACT_G(a.kind)===actKind);if(actWho)list=list.filter(a=>a.by===actWho);
   $('actDay').min=month+'-01';$('actDay').max=month+'-'+pad(new Date(+month.slice(0,4),+month.slice(5),0).getDate());$('actDay').value=actDay;
   $('actCount').textContent=list.length+' change'+(list.length===1?'':'s');
   let h='',cur='';for(const a of list){const d=ymdOf(a.at);if(d!==cur){cur=d;const x=parse(d);h+=`<div class="actday">${WDL[(x.getDay()+6)%7]}, ${x.getDate()} ${MON[x.getMonth()]}</div>`}
-    h+=`<button class="${a.at>lastSeen&&a.by!==me?'new':''}" data-open="${esc(a.postId||'')}">${av(a.by||'?')}<span><b>${esc(a.by)}</b> ${esc(actText(a))}</span><time>${esc(stamp(a.at).split(', ')[1])}</time></button>`}
-  $('act').innerHTML=h||'<p class="empty" style="padding:16px">No changes '+(actDay?'on this day':'this month')+'.</p>'}
+    h+=`<button class="${a.at>lastSeen&&a.by!==me?'new':''}${a.kind==='status'?' st':''}" data-open="${esc(a.postId||'')}">${av(a.by||'?')}<span><b>${esc(a.by)}</b> ${esc(actText(a))}</span><time>${esc(stamp(a.at).split(', ')[1])}</time></button>`}
+  $('act').innerHTML=h||'<p class="empty" style="padding:16px">No '+(actKind==='all'?'changes':ACT_GROUPS.find(g=>g[0]===actKind)[1].toLowerCase())+(actWho?' by '+esc(actWho):'')+' '+(actDay?'on this day':'this month')+'.</p>'}
+$('actKinds').addEventListener('click',e=>{const b=e.target.closest('[data-ak]');if(!b)return;actKind=b.dataset.ak;renderAct()});
+$('actWho').addEventListener('change',e=>{actWho=e.target.value;renderAct()});
 $('actDay').addEventListener('change',e=>{actDay=e.target.value;if(actDay&&actDay.slice(0,7)!==month){month=actDay.slice(0,7);ls.set('cb.month',month)}renderAll()});
 $('actAll').onclick=()=>{actDay='';renderAct()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openPost(b.dataset.open)});
@@ -1046,7 +1090,8 @@ async function newPost(date){if(!db||ro)return;const list=mine().filter(x=>x.dat
     setTimeout(()=>{const el=document.getElementById('s-'+ref.id);if(el){el.scrollIntoView({block:'start'});const i=el.querySelector('[data-f=topic]');i.focus();i.select()}},500)}catch(er){toast('Could not add: '+(er.message||er.code))}}
 $('newBtn').onclick=()=>view==='mail'?newEmail():newPost(today.slice(0,7)===month?today:month+'-01');
 
-function setView(){sEdit=null;view=(location.hash||'#calendar').slice(1);if(!VIEWS[view])view='calendar';
+function setView(){sEdit=null;const [hv,hs]=(location.hash||'#calendar').slice(1).split('/');view=hv==='newsletters'?'mail':hv;if(!VIEWS[view])view='calendar';
+  if(view==='mail'){nlType=hs==='internal'||hs==='weekly'?hs:(ls.get('cb.nl')||'weekly');ls.set('cb.nl',nlType);document.querySelectorAll('.subnav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.nl===nlType))}else document.querySelectorAll('.subnav a').forEach(a=>a.removeAttribute('aria-current'));
   Object.keys(VIEWS).forEach(v=>$('v-'+v).classList.toggle('hide',v!==view));
   document.querySelectorAll('.nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===view));
   if(view==='activity')markSeen();scrollTo(0,0);renderAll()}
@@ -1066,14 +1111,14 @@ function folderName(u){try{const x=new URL(u);let path=x.searchParams.get('id')|
 function renderFolder(box){if(!box)return;const kind=box.dataset.fkind;const key=folderKey(kind);const d=summaries.get(key)||{};const url=d.url||'';
   const editing=folderEdit===key;const ml=MON[+month.slice(5)-1]+' '+month.slice(0,4);const rk=key+'|'+url+'|'+editing+'|'+ro;
   if(box._k===rk||(editing&&box.querySelector('form')?.contains(document.activeElement)))return;box._k=rk;
-  const lab=`<span class="fico">${FICON}</span><span class="flab">${kind==='mail'?'Email visuals folder':'Exported visuals folder'}<small>SharePoint · ${esc(ml)}</small></span>`;
+  const lab=`<span class="fico">${FICON}</span><span class="flab">${kind==='mail'?'Newsletter visuals folder':'Exported visuals folder'}<small>SharePoint · ${esc(ml)}</small></span>`;
   if(editing){box.innerHTML=lab+`<form data-fform><input name="url" value="${esc(url)}" placeholder="Paste the SharePoint folder link for ${esc(ml)}" aria-label="SharePoint folder link"><button class="btn sm dark">Save</button><button type="button" class="btn sm" data-fcancel>Cancel</button>${url?'<button type="button" class="del" data-fremove>Remove</button>':''}</form>`;const i=box.querySelector('input');i.focus();i.select();return}
   box.innerHTML=lab+(url?`<a class="flink" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-tip="Open in SharePoint: ${esc(url)}">${FICON}<span>${esc(folderName(url))}</span>${I.ext}</a><button type="button" class="fedit" data-fedit data-tip="Edit the folder link" aria-label="Edit the folder link">${PENCIL}</button>${d.by?`<span class="fby">Added by ${esc(d.by)}</span>`:''}`
     :(ro?'<span class="fnone">No folder link yet</span>':`<button type="button" class="fadd" data-fedit>+ Add the SharePoint folder link</button>`))}
 async function saveFolder(box,url){const kind=box.dataset.fkind;const key=folderKey(kind);url=(url||'').trim();
   if(url&&!/^https:\/\/\S+$/i.test(url)){toast('Paste a full link starting with https://');return}
   const prev=summaries.get(key);summaries.set(key,{url,by:me});folderEdit=null;box._k=null;renderFolder(box);
-  try{await API('PUT','/api/folders/'+encodeURIComponent(key),{url});log('edit',{id:'',topic:(kind==='mail'?'Email':'Exported')+' visuals folder · '+MON[+month.slice(5)-1],date:month+'-01',brand},{field:url?'SharePoint folder link':'SharePoint folder link (removed)'})}
+  try{await API('PUT','/api/folders/'+encodeURIComponent(key),{url});log('edit',{id:'',topic:(kind==='mail'?'Newsletter':'Exported')+' visuals folder · '+MON[+month.slice(5)-1],date:month+'-01',brand},{field:url?'SharePoint folder link':'SharePoint folder link (removed)'})}
   catch(er){if(prev)summaries.set(key,prev);else summaries.delete(key);box._k=null;renderFolder(box);toast('Could not save: '+er.message)}}
 for(const id of['folderBar','mfolderBar']){const box=$(id);
   box.addEventListener('click',e=>{if(ro)return;if(e.target.closest('[data-fedit]')){folderEdit=folderKey(box.dataset.fkind);box._k=null;renderFolder(box)}
@@ -1109,6 +1154,10 @@ function copyBrief(p,el,btn){const no=el.querySelector('.sno')?.textContent||'';
   const done=msg=>{btn.classList.remove('busy');btn.innerHTML=old;if(msg)toast(msg)};
   const download=()=>blobP.then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=('Brief '+(p.topic||'content')).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);done('Your browser blocked copying, so the brief was downloaded as a picture instead.')}).catch(er=>done(er.message));
   if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({'image/png':blobP})]).then(()=>done('Brief copied. Paste it anywhere with Ctrl+V / Cmd+V.')).catch(()=>download())}else download()}
+// ---- Newsletters (weekly = the Mailchimp campaign, internal = the staff newsletter)
+let nlType=ls.get('cb.nl')||'weekly';const NLT={weekly:'Weekly Newsletter',internal:'Internal Newsletter'};const nlOf=p=>p.nlType==='internal'?'internal':'weekly';
+const nlTag=p=>`<span class="nltag ${nlOf(p)}">${NLT[nlOf(p)]}</span>`;
+const INTERNAL_TEMPLATE='<h1>Internal Newsletter</h1><p><em>What happened this month and what is coming up.</em></p><p></p><h2>Highlights</h2><ul><li><p><strong>Highlight one:</strong> short description.</p></li><li><p><strong>Highlight two:</strong> short description.</p></li></ul><h2>Team news</h2><p>Welcomes, promotions and milestones.</p><h2>Coming up</h2><p>Events, deadlines and launches.</p><h2>Shout-outs</h2><p>Thank someone for great work.</p>';
 // ---- Mailchimp drafts ----
 let curMail=ls.get('cb.mail')||null,ed=null,mSaveT=null,mImgT=null,mDirtyAt=0,mLoadedId=null,mServerBody=null,pendingAnchor=null,mFieldT={},painter=null,vEd=null,findOpen=false,findIdx=-1,ribRAF=0;
 const FONTS=['Arial','Helvetica','Georgia','Times New Roman','Verdana','Tahoma','Trebuchet MS','Courier New'];
@@ -1306,19 +1355,22 @@ function saveSched(s){const p=posts.get(curMail);if(!p||ro)return;const dates=s.
   posts.set(p.id,Object.assign({},p,data));upd(p.id,data);if(date!==p.date){log('date',p,{from:p.date,to:date});if(date.slice(0,7)!==month){month=date.slice(0,7);ls.set('cb.month',month);setTimeout(renderAll,50)}}}
 
 // ---- page
-const monthEmails=()=>mineEmails().filter(p=>(p.date||'').slice(0,7)===month).sort((a,b)=>(a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0)));
+const monthEmails=()=>mineEmails().filter(p=>(p.date||'').slice(0,7)===month&&nlOf(p)===nlType).sort((a,b)=>(a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0)));
 function openEmail(id){const p=posts.get(id);if(!p)return;if(brandOf(p)!==brand){brand=brandOf(p);ls.set('cb.brand',brand)}if((p.date||'').slice(0,7)!==month){month=p.date.slice(0,7);ls.set('cb.month',month)}
-  if(mSaveT){clearTimeout(mSaveT);saveMailBody()}curMail=id;ls.set('cb.mail',id);if(location.hash!=='#mail')location.hash='mail';else renderAll()}
-function renderMail(){if(view!=='mail')return;const list=monthEmails();
+  if(mSaveT){clearTimeout(mSaveT);saveMailBody()}curMail=id;ls.set('cb.mail',id);const h='#mail/'+nlOf(p);if(location.hash!==h)location.hash=h;else renderAll()}
+function renderMail(){{const all=mineEmails().filter(p=>(p.date||'').slice(0,7)===month);const w=all.filter(p=>nlOf(p)==='weekly').length,it=all.length-w;$('nlWn').textContent=w||'';$('nlIn').textContent=it||''}
+  if(view!=='mail')return;const list=monthEmails();
+  {const sw=$('nlSwitch');const all=mineEmails().filter(p=>(p.date||'').slice(0,7)===month);sw.innerHTML=Object.entries(NLT).map(([k,l])=>{const n=all.filter(p=>nlOf(p)===k).length;return `<a href="#mail/${k}" aria-current="${k===nlType}">${l}${n?`<small>${n}</small>`:''}</a>`}).join('')}
   $('mlist').innerHTML=(list.length?list.map(p=>{const s=stOf(p);const d=parse(p.date);const oc=(comments.get(p.id)||[]).filter(c=>!c.replyTo&&!c.done).length;
     return `<button class="mi" data-mopen="${esc(p.id)}" aria-current="${p.id===curMail}"><span class="dot" style="--c:${s.c}"></span><span><b>${esc(titleOf(p))}</b><em>${d.getDate()} ${MON[d.getMonth()].slice(0,3)} · ${esc(s.k||'No status')}${oc?' · '+oc+' open':''}</em></span></button>`}).join(''):'<p class="empty">No email drafts this month.</p>');
   if(!list.some(p=>p.id===curMail))curMail=list[0]?.id||null;
-  if(!curMail){if(mLoadedId&&mSaveT){clearTimeout(mSaveT);saveMailBody()}if(ed){ed.destroy();ed=null}$('mmain').innerHTML=`<div class="mempty">No email drafts in ${MON[+month.slice(5)-1]} yet.${ro?'':'<br><br><button class="btn dark" data-mnew>+ New email</button>'}</div>`;mLoadedId=null;return}
+  if(!curMail){if(mLoadedId&&mSaveT){clearTimeout(mSaveT);saveMailBody()}if(ed){ed.destroy();ed=null}$('mmain').innerHTML=`<div class="mempty">No ${NLT[nlType].toLowerCase()} drafts in ${MON[+month.slice(5)-1]} yet.${ro?'':`<br><br><button class="btn dark" data-mnew>+ New ${NLT[nlType].toLowerCase()}</button>`}</div>`;mLoadedId=null;return}
   $('mlist').querySelectorAll('.mi').forEach(b=>b.setAttribute('aria-current',b.dataset.mopen===curMail));
   if(!$('ted')){if(ed){ed.destroy();ed=null}$('mmain').innerHTML=mailShell();ctxKey='';findOpen=false;if(!setupEditor())return;mLoadedId=null}
   const p=posts.get(curMail);
   if(mLoadedId!==p.id){if(mSaveT){clearTimeout(mSaveT);saveMailBody()}loadIntoEditor(p)}
   else if((p.body||'')!==mServerBody&&!ed.isFocused&&Date.now()-mDirtyAt>5000&&!mSaveT)loadIntoEditor(p);
+  {const cb=$('mmain').querySelector('[data-mcopy]');const lab=nlOf(p)==='internal'?'Copy formatted text':'Copy for Mailchimp';if(cb.textContent!==lab)cb.textContent=lab}
   const s=stOf(p);$('mmain').querySelectorAll('[data-mst]').forEach(r=>{if(r.dataset.mstatus!==undefined){r.innerHTML=s.k?`<span class="dot" style="--c:${s.c}"></span>${esc(s.k)}`:'No status yet · set one';return}r.className='rect'+(s.k?'':' none');r.innerHTML=s.k?`<span class="dot" style="--c:${s.c}"></span>${esc(s.k)}`:'Add status'});
   for(const slot of['copy','visual']){const b=$('mmain').querySelector(`[data-mslot=${slot}]`);b.innerHTML=av(p[slot])+`<span><small>${slot==='copy'?'Copy':'Visual'}</small><span class="nm">${esc(p[slot]||'Nobody')}</span></span>`}
   $('mmain').querySelectorAll('[data-mf]').forEach(i=>{setVal(i,p[i.dataset.mf]);i.readOnly=ro});renderSched(p);
@@ -1346,9 +1398,9 @@ function focusMark(anchor){const m=ed?.view.dom.querySelector(`mark.cmt[data-c="
   const st=document.createElement('style');st.textContent=`#ted mark.cmt[data-c="${anchor}"]{outline:2px solid #00bbca;outline-offset:1px}`;document.head.append(st);setTimeout(()=>st.remove(),1600)}
 const stripMarks=html=>{const d=new DOMParser().parseFromString('<div>'+html+'</div>','text/html');d.querySelectorAll('mark.cmt').forEach(m=>m.replaceWith(...m.childNodes));return d.body.firstElementChild.innerHTML};
 async function newEmail(from){if(!db||ro)return;const base=today.slice(0,7)===month?today:month+'-01';const date=from?from.date:base;
-  const data=from?{kind:'email',brand,date,subject:'Copy of '+(from.subject||'email'),preview:from.preview||'',sends:sendsOf(from),schedule:from.schedule||'',body:stripMarks(from.body||''),status:null,copy:from.copy||'Nabila',visual:from.visual||'Kiki'}
-    :{kind:'email',brand,date,subject:'',preview:'',sends:[{date,time:'',tz:'WIB'}],schedule:schedText([{date}]),body:EMAIL_TEMPLATE,status:null,copy:'Nabila',visual:'Kiki'};
-  try{const ref=await db.collection('posts').add(data);log('new',{id:ref.id,topic:data.subject||'New email',date,brand});openEmail(ref.id);setTimeout(()=>$('mmain').querySelector('[data-mf=subject]')?.focus(),300)}catch(er){toast('Could not add: '+(er.message||er.code))}}
+  const data=from?{kind:'email',nlType:nlOf(from),brand,date,subject:'Copy of '+(from.subject||'email'),preview:from.preview||'',sends:sendsOf(from),schedule:from.schedule||'',body:stripMarks(from.body||''),status:null,copy:from.copy||'Nabila',visual:from.visual||'Kiki'}
+    :{kind:'email',nlType,brand,date,subject:'',preview:'',sends:[{date,time:'',tz:'WIB'}],schedule:schedText([{date}]),body:nlType==='internal'?INTERNAL_TEMPLATE:EMAIL_TEMPLATE,status:null,copy:'Nabila',visual:'Kiki'};
+  try{const ref=await db.collection('posts').add(data);log('new',{id:ref.id,topic:data.subject||'New '+NLT[data.nlType].toLowerCase(),date,brand});openEmail(ref.id);setTimeout(()=>$('mmain').querySelector('[data-mf=subject]')?.focus(),300)}catch(er){toast('Could not add: '+(er.message||er.code))}}
 function emailHTML(){const d=new DOMParser().parseFromString('<div>'+ed.getHTML()+'</div>','text/html');const root=d.body.firstElementChild;
   root.querySelectorAll('mark.cmt').forEach(m=>m.replaceWith(...m.childNodes));
   root.querySelectorAll('img').forEach(i=>{const s=i.getAttribute('src')||'';if(s.startsWith('/'))i.setAttribute('src',location.origin+s)});
@@ -1556,7 +1608,7 @@ function effective(){const a=autoSummary();const o=summaries.get(sumKey())||{};c
   return{total:o.total?{value:o.total.value,edited:o.total}:{value:a.total,edited:null},secs,auto:a}}
 let sEdit=null;
 const sumOf=rows=>rows.reduce((t,r)=>t+(Number(r.value)||0),0);
-function emailCard(){const l=monthEmails();return `<div class="scard"><div class="sch"><h3>Email campaigns</h3><span class="n">${l.length} draft${l.length===1?'':'s'}</span></div><div class="srows">${l.length?l.map(p=>{const s=stOf(p);const oc=(comments.get(p.id)||[]).filter(c=>!c.replyTo&&!c.done).length;return `<div class="srow" style="cursor:pointer" data-open="${esc(p.id)}"><span>${esc(titleOf(p))}${oc?` <span class="empty">· ${oc} open comment${oc>1?'s':''}</span>`:''}</span><b style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap"><span class="dot" style="--c:${s.c}"></span>${esc(s.k||'No status')}</b></div>`}).join(''):'<div class="srow zero"><span>No email drafts this month</span></div>'}</div></div>`}
+function emailCard(){const l=mineEmails().filter(p=>(p.date||'').slice(0,7)===month);return `<div class="scard"><div class="sch"><h3>Newsletters</h3><span class="n">${l.length} draft${l.length===1?'':'s'}</span></div><div class="srows">${l.length?l.map(p=>{const s=stOf(p);const oc=(comments.get(p.id)||[]).filter(c=>!c.replyTo&&!c.done).length;return `<div class="srow" style="cursor:pointer" data-open="${esc(p.id)}"><span>${esc(titleOf(p))} ${nlTag(p)}${oc?` <span class="empty">· ${oc} open comment${oc>1?'s':''}</span>`:''}</span><b style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap"><span class="dot" style="--c:${s.c}"></span>${esc(s.k||'No status')}</b></div>`}).join(''):'<div class="srow zero"><span>No email drafts this month</span></div>'}</div></div>`}
 function renderSummary(){const box=$('summary');if(!box||sEdit)return;const e=effective();const ml=MON[+month.slice(5)-1];
   const ed=x=>x?`<span class="edited">Edited by ${esc(x.by||'someone')}</span>`:'';
   const card=(k,title)=>{const sc=e.secs[k];const n=sumOf(sc.rows);const rows=sc.rows.filter(r=>k.endsWith('Products')?r.value:true);

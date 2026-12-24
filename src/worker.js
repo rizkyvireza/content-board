@@ -110,7 +110,7 @@ async function readJson(req) {
 const rowOut = r => Object.assign(JSON.parse(r.data), { id: r.id, updatedAt: r.updated_at }, r.deleted ? { deleted: true } : {});
 
 // Fields a client may store on a post; anything else is dropped.
-const POST_FIELDS = ['kind', 'subject', 'preview', 'schedule', 'sends', 'body', 'brand', 'audience', 'topic', 'source', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'captionHtml', 'visualCopy', 'visualCopyHtml', 'slidesCopy', 'slidesHtml', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
+const POST_FIELDS = ['kind', 'nlType', 'subject', 'preview', 'schedule', 'sends', 'body', 'brand', 'audience', 'topic', 'source', 'date', 'order', 'status', 'copy', 'visual', 'platform', 'postType', 'format', 'caption', 'captionHtml', 'visualCopy', 'visualCopyHtml', 'slidesCopy', 'slidesHtml', 'extra', 'shots', 'exported', 'sample', 'createdAt'];
 function cleanPost(d) {
   const o = {};
   for (const k of POST_FIELDS) if (k in d) o[k] = d[k];
